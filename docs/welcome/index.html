@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>一封来自 Nira 的邀请</title>
+  <style>
+    * { box-sizing: border-box }
+    body { background:#f9f6ef; color:#14283a; margin:0; font-family:system-ui,-apple-system,"PingFang SC",sans-serif }
+    main { min-height:100svh; display:grid; place-content:center; justify-items:center; padding:36px 18px; text-align:center }
+    .logo { font-size:35px; letter-spacing:-2px; font-weight:900; margin:0 0 clamp(36px,8vh,82px) }
+    .logo span { color:#e7653c }
+    svg { width:min(66vw,300px); overflow:visible }
+    .letter { transform-origin:center; transform:rotate(-7deg) }
+    @media (prefers-reduced-motion:no-preference) {
+      .letter { animation:drift 4s ease-in-out infinite alternate }
+      @keyframes drift { to { transform:translateY(-9px) rotate(-3deg) } }
+    }
+    h1 { font-size:clamp(30px,6vw,54px); margin:32px 0 12px; letter-spacing:-.04em }
+    p { font-size:16px; line-height:1.7; margin:0; color:#496276 }
+    a { display:inline-block; margin:32px 0 0; padding:16px 32px; border-radius:40px; font-size:17px; font-weight:650; color:white; background:#14283a; text-decoration:none }
+    a:hover,a:focus-visible { background:#23506d }
+    a span { padding-left:16px }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="logo">Nira<span>.</span></div>
+    <svg viewBox="0 0 300 211" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+      <g class="letter">
+        <path d="M34 78 141 9Q150 3 159 9L266 78V188Q266 197 256 197H44Q34 197 34 188Z" fill="#65aadb"/>
+        <rect x="55" y="39" width="190" height="128" rx="12" fill="#fffdf5"/>
+        <g fill="currentColor"><ellipse cx="135" cy="74" rx="2" ry="6"/><ellipse cx="165" cy="74" rx="2" ry="6"/></g>
+        <path d="M135 94Q150 111 165 94"/>
+        <path d="M34 78 150 152 266 78V188Q266 197 256 197H44Q34 197 34 188Z" fill="#98d5fa"/>
+        <path d="M37 194 139 130Q150 123 161 130L263 194" fill="#98d5fa"/>
+        <circle cx="150" cy="138" r="17" fill="#ff9673"/>
+      </g>
+      <path d="M256 23V3M246 13H266M277 51 291 42M31 25 19 16"/>
+    </svg>
+    <h1>下一次见面，聊点什么？</h1>
+    <p>预约体验 Nira，认识聊得来的人。</p>
+    <a href="https://nira.social/shenzhen-colorrun#reserve" rel="noreferrer" data-nira-reserve>立即预约<span aria-hidden="true">↗</span></a>
+  </main>
+  <script>
+    document.querySelector("[data-nira-reserve]").addEventListener("click", event => {
+      if (window.parent === window) return;
+      event.preventDefault();
+      window.parent.postMessage("nira:reserve", "https://nira.social");
+    });
+  </script>
+</body>
+</html>
