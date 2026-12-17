@@ -1,0 +1,20 @@
+* {box-sizing:border-box}
+body {margin:0;background:#fbf9f4;color:#14283a;font-family:system-ui,-apple-system,"PingFang SC",sans-serif}
+main {min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 20px;text-align:center}
+.brand {font-weight:900;font-size:35px;letter-spacing:-2px;margin:0 0 clamp(40px,9vh,92px)}
+.brand span {color:#ee704e}
+.faces {display:flex;align-items:end;justify-content:center;width:min(75vw,360px);aspect-ratio:2}
+.friend {display:flex;justify-content:center;gap:10%;width:49%;aspect-ratio:1;border:3px solid;border-radius:55% 55% 47% 49%;position:relative;transition:transform .45s}
+.friend i {background:#14283a;height:14%;width:5%;border-radius:100%;margin-top:39%}
+.friend:after {content:"";position:absolute;width:19%;height:8%;border-bottom:3px solid;border-radius:50%;top:55%}
+.blue {background:#88c7ed;transform:rotate(-12deg);padding-left:12%}
+.peach {background:#ffae93;transform:rotate(11deg);padding-right:12%;width:42%;margin-left:-3%}
+.greet .blue {transform:rotate(8deg) translateY(-9%)}
+.greet .peach {transform:rotate(-10deg) translateY(-4%)}
+h1 {font-size:clamp(36px,6vw,56px);line-height:1.2;margin:42px 0 8px;letter-spacing:-.04em}
+.subtitle {margin:0;color:#526371;font-size:17px}
+button {margin-top:32px;border:0;cursor:pointer;background:#14283a;border-radius:999px;padding:15px 28px;color:white;font:inherit;font-weight:600}
+button span {margin-left:14px}
+button:hover {background:#23506d}
+.reply {font-size:15px;min-height:24px;color:#32577a;margin:14px 0 0}
+@media(prefers-reduced-motion:reduce){.friend{transition:none}}
