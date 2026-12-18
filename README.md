@@ -1,12 +1,14 @@
 # Nira 活动页
 
-[预约示例](https://nira.social/p/welcome) · [互动示例](https://nira.social/p/hello)
+[圣诞树](https://nira.social/christmas-2027) · [预约示例](https://nira.social/p/welcome) · [互动示例](https://nira.social/p/hello)
 
 这个公开仓库只存放可公开的网页、素材和发布说明。每个页面使用独立目录。请勿提交名单、联系方式、凭据、私有源码、环境配置或未公开的素材。提交历史也公开。
 
 ## 发布新页面
 
-只需要这个仓库的写入权限。推送或合并到 `main` 后，GitHub Actions 自动发布 `docs/`。无需登录 Vercel、配置域名或创建新的 Pages 项目。
+只需要这个仓库的写入权限。GitHub Actions 监听 `main`，只发布 `docs/`。无需登录 Vercel、配置域名或创建新的 Pages 项目。建议使用下方的一键发布命令。它会推送、等待线上版本、在漏触发时主动补发一次。需要 Node.js 18+、Git 和已登录的 GitHub CLI。
+
+圣诞树首页固定为 [nira.social/christmas-2027](https://nira.social/christmas-2027)，对应 `docs/christmas-2026/`。保留原目录，邀请链接只携带公开的 `tree` 编号。树主私密收信码永远不能加入链接、二维码或日志。
 
 1. 用自己的 GitHub 账号取得本仓库的写入权限。切到 `main` 并运行 `git pull --ff-only`。
 2. 新建 `docs/<页面名>/index.html`，例如 `docs/meet-people/index.html`。页面名最长 64 个字符，只用小写英文字母、数字，词间可用单个短横线。先确认目录未被占用。
@@ -18,14 +20,14 @@
 git add -- docs/meet-people
 git diff --cached --stat
 git commit -m "Publish meet-people page" -- docs/meet-people
-git push origin main
+node scripts/publish.mjs
 ```
 
 ## 确认上线与补发
 
-1. 在 [Publish Nira Pages](https://github.com/eonpaper123/nira-pages/actions/workflows/pages.yml) 查看本次推送。发布任务会检出最新的 `main`，成功时在摘要中显示线上实际版本。多人连续提交时，最新版本会包含先前合并的内容。
+1. 看到“线上版本已确认”后再验收网页。已从 GitHub 网页合并或用普通 Git 推送的同事可以运行 `node scripts/publish.mjs --verify`，跳过推送，仅检查远端并在需要时补发。发布任务会检出最新的 `main`。请勿用旧任务的重跑按钮发布新提交。
 2. 打开 [活动页源站](https://eonpaper123.github.io/nira-pages/welcome/) 和 [官网入口](https://nira.social/p/welcome)，把链接中的 `welcome` 换成自己的页面名。核对页面标题、图片和按钮。官网外层返回 200 时，内嵌页面仍可能是 404。
-3. 如果没有新任务或线上版本落后，在上面的工作流页面点击 **Run workflow**，选择 **main** 发起新任务。命令行也可运行 `gh workflow run pages.yml --ref main`。请勿重跑旧的 `pages build and deployment`。系统还会按每小时第 13 和第 43 分钟的计划检查线上版本，发现不一致时补发。定时任务可能延迟。
+3. 如命令超时或无法使用命令行，在 [Publish Nira Pages](https://github.com/eonpaper123/nira-pages/actions/workflows/pages.yml) 点击 **Run workflow**，选择 **main** 新建任务。定时检查可能延迟或跳过，请以线上实际版本为准。
 4. 如果线上版本已匹配但页面仍旧，检查资源地址和缓存。如果需要回退，对自己的发布提交执行 `git revert <提交号>` 并推送，重新核验。不要覆盖其他页面或修改公共发布配置。
 
 在仓库根目录可用以下命令对照远端与线上版本。两行提交号应当相同。
