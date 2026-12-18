@@ -10,6 +10,8 @@
 
 圣诞树首页固定为 [nira.social/christmas-2027](https://nira.social/christmas-2027)，对应 `docs/christmas-2026/`。保留原目录，邀请链接只携带公开的 `tree` 编号。树主私密收信码永远不能加入链接、二维码或日志。
 
+**圣诞活动验收** 请用已有邀请海报扫码。扫码后地址应为 `nira.social/christmas-2027?tree=…`，访客无需收信码即可选挂件并进入写信页。旧海报会先经过原地址，再回到官网。直接打开首页应能选择树的配色，点击「预约体验」可打开官方表单。验收时请不要向用户发送测试信件。
+
 1. 用自己的 GitHub 账号取得本仓库的写入权限。切到 `main` 并运行 `git pull --ff-only`。
 2. 新建 `docs/<页面名>/index.html`，例如 `docs/meet-people/index.html`。页面名最长 64 个字符，只用小写英文字母、数字，词间可用单个短横线。先确认目录未被占用。
 3. 图片、脚本和样式都放在本页目录里，用相对路径（例如 `./style.css`）。可使用浏览器动画、视频和 JavaScript。使用构建工具时只放可公开的构建产物，资源基准路径设为 `./`，单页应用使用哈希路由。
@@ -25,7 +27,7 @@ node scripts/publish.mjs
 
 ## 确认上线与补发
 
-1. 看到“线上版本已确认”后再验收网页。已从 GitHub 网页合并或用普通 Git 推送的同事可以运行 `node scripts/publish.mjs --verify`，跳过推送，仅检查远端并在需要时补发。发布任务会检出最新的 `main`。请勿用旧任务的重跑按钮发布新提交。
+1. 看到“线上版本已确认”后再验收网页。已从 GitHub 网页合并或用普通 Git 推送的同事可以运行 `node scripts/publish.mjs --verify`，跳过推送，仅检查远端并在需要时补发。补发需要该仓库的 Actions 写入权限。发布任务会检出最新的 `main`。请勿用旧任务的重跑按钮发布新提交。
 2. 打开 [活动页源站](https://eonpaper123.github.io/nira-pages/welcome/) 和 [官网入口](https://nira.social/p/welcome)，把链接中的 `welcome` 换成自己的页面名。核对页面标题、图片和按钮。官网外层返回 200 时，内嵌页面仍可能是 404。
 3. 如命令超时或无法使用命令行，在 [Publish Nira Pages](https://github.com/eonpaper123/nira-pages/actions/workflows/pages.yml) 点击 **Run workflow**，选择 **main** 新建任务。定时检查可能延迟或跳过，请以线上实际版本为准。
 4. 如果线上版本已匹配但页面仍旧，检查资源地址和缓存。如果需要回退，对自己的发布提交执行 `git revert <提交号>` 并推送，重新核验。不要覆盖其他页面或修改公共发布配置。
