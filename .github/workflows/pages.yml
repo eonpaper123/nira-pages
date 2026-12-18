@@ -23,59 +23,47 @@ jobs:
     timeout-minutes: 15
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: https://nira.social/christmas-2027
     env:
-      VERSION_URL: https://eonpaper123.github.io/nira-pages/pages-version.txt
+      VERSION_URL: https://nira.social/published/version.txt
     steps:
-      - name: Get current main even on a retry
+      - name: Check out the signed main revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
           persist-credentials: false
 
-      - name: Check the published revision
+      - name: Skip superseded runs and already live scheduled checks
         id: revision
         shell: bash
         run: |
-          revision=$(git rev-parse HEAD)
-          echo "Publishing candidate $revision"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          latest=$(git ls-remote origin refs/heads/main | cut -f1)
+          test -n "$latest"
+          if [[ "$latest" != "$GITHUB_SHA" ]]; then echo 'Newer main exists'; exit 0; fi
           if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
             live=$(curl -fsS --max-time 15 --retry 2 "$VERSION_URL?check=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" || true)
-            if [[ "$live" == "$revision" ]]; then
-              echo "Already published"
-              exit 0
-            fi
+            if [[ "$live" == "$GITHUB_SHA" ]]; then echo 'Already live'; exit 0; fi
           fi
-          test -d docs && test ! -L docs
-          if [[ -n "$(find docs -type l -print -quit)" ]]; then
-            echo "::error::Remove symbolic links from docs before publishing."
-            exit 1
-          fi
-          test -s docs/404.html
-          printf '%s\n' "$revision" > docs/pages-version.txt
-          echo "publish=true" >> "$GITHUB_OUTPUT"
+          echo 'publish=true' >> "$GITHUB_OUTPUT"
 
-      - name: Package public files only
-        if: steps.revision.outputs.publish == 'true'
-        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        with:
-          path: docs
-
-      - name: Publish to GitHub Pages
-        id: deploy
-        if: steps.revision.outputs.publish == 'true'
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-
-      - name: Confirm the live revision
+      - name: Build self-contained pages and publish signed files to Nira
         if: steps.revision.outputs.publish == 'true'
         shell: bash
         run: |
-          for attempt in {1..12}; do
-            if curl -fsS --max-time 10 "$VERSION_URL?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$attempt" | cmp -s - docs/pages-version.txt; then
-              echo "Verified $(git rev-parse HEAD) on GitHub Pages" >> "$GITHUB_STEP_SUMMARY"
-              exit 0
-            fi
-            sleep 5
-          done
-          echo "::error::Published revision does not match main. Check the Pages deployment."
-          exit 1
+          node --test scripts/christmas/tree-service.test.mjs
+          node scripts/build-pages.mjs
+          node scripts/deploy-pages.mjs
+          printf '%s\n' "$GITHUB_SHA" > dist/legacy/pages-version.txt
+          curl -fsS --retry 3 --max-time 20 "$VERSION_URL?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" | cmp -s - dist/legacy/pages-version.txt
+          curl -fsS --retry 2 --max-time 120 "https://nira.social/published/$GITHUB_SHA/christmas-2026/index.html" | cmp -s - dist/site/christmas-2026/index.html
+          echo "Verified $GITHUB_SHA on nira.social" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Package only redirects for old printed QR codes
+        if: steps.revision.outputs.publish == 'true'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist/legacy
+
+      - name: Maintain old QR redirects
+        if: steps.revision.outputs.publish == 'true'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
