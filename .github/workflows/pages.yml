@@ -9,7 +9,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
   id-token: write
 
 concurrency:
@@ -20,30 +19,27 @@ jobs:
   publish:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment:
-      name: github-pages
-      url: https://nira.social/christmas-2027
+    timeout-minutes: 10
     env:
       VERSION_URL: https://nira.social/published/version.txt
     steps:
-      - name: Check out the signed main revision
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Skip superseded runs and already live scheduled checks
+      - name: Check out the signed main revision with the runner's Git
         id: revision
         shell: bash
         run: |
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          latest=$(git ls-remote origin refs/heads/main | cut -f1)
-          test -n "$latest"
-          if [[ "$latest" != "$GITHUB_SHA" ]]; then echo 'Newer main exists'; exit 0; fi
           if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
-            live=$(curl -fsS --max-time 15 --retry 2 "$VERSION_URL?check=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" || true)
+            live=$(curl -fsS --max-time 15 --retry 2 "$VERSION_URL?check=$GITHUB_RUN_ID" || true)
             if [[ "$live" == "$GITHUB_SHA" ]]; then echo 'Already live'; exit 0; fi
           fi
+          git init -q
+          git remote add origin https://github.com/eonpaper123/nira-pages.git
+          for attempt in 1 2 3; do
+            if timeout 60 git fetch --quiet --no-tags --depth=1 origin refs/heads/main; then break; fi
+            if [[ "$attempt" == 3 ]]; then exit 1; fi
+            sleep 4
+          done
+          if [[ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_SHA" ]]; then echo 'Newer main exists'; exit 0; fi
+          git checkout --quiet --detach "$GITHUB_SHA"
           echo 'publish=true' >> "$GITHUB_OUTPUT"
 
       - name: Build self-contained pages and publish signed files to Nira
@@ -53,17 +49,18 @@ jobs:
           node --test scripts/christmas/tree-service.test.mjs
           node scripts/build-pages.mjs
           node scripts/deploy-pages.mjs
-          printf '%s\n' "$GITHUB_SHA" > dist/legacy/pages-version.txt
-          curl -fsS --retry 3 --max-time 20 "$VERSION_URL?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" | cmp -s - dist/legacy/pages-version.txt
-          curl -fsS --retry 2 --max-time 120 "https://nira.social/published/$GITHUB_SHA/christmas-2026/index.html" | cmp -s - dist/site/christmas-2026/index.html
+
+      - name: Verify the live revision and artwork
+        if: steps.revision.outputs.publish == 'true'
+        shell: bash
+        run: |
+          for attempt in {1..6}; do
+            live=$(curl -fsS --max-time 15 "$VERSION_URL?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$attempt" || true)
+            if [[ "$live" == "$GITHUB_SHA" ]]; then break; fi
+            sleep 3
+          done
+          test "$live" = "$GITHUB_SHA"
+          for page in christmas-2026 christmas-reserve; do
+            curl -fsS --retry 2 --max-time 90 "https://nira.social/published/$GITHUB_SHA/$page/index.html" | cmp -s - "dist/site/$page/index.html"
+          done
           echo "Verified $GITHUB_SHA on nira.social" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Package only redirects for old printed QR codes
-        if: steps.revision.outputs.publish == 'true'
-        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        with:
-          path: dist/legacy
-
-      - name: Maintain old QR redirects
-        if: steps.revision.outputs.publish == 'true'
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
