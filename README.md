@@ -6,6 +6,8 @@
 
 ## 发布新页面
 
+只需要这个仓库的写入权限。推送或合并到 `main` 后，GitHub Actions 自动发布 `docs/`。无需登录 Vercel、配置域名或创建新的 Pages 项目。
+
 1. 用自己的 GitHub 账号取得本仓库的写入权限。切到 `main` 并运行 `git pull --ff-only`。
 2. 新建 `docs/<页面名>/index.html`，例如 `docs/meet-people/index.html`。页面名最长 64 个字符，只用小写英文字母、数字，词间可用单个短横线。先确认目录未被占用。
 3. 图片、脚本和样式都放在本页目录里，用相对路径（例如 `./style.css`）。可使用浏览器动画、视频和 JavaScript。使用构建工具时只放可公开的构建产物，资源基准路径设为 `./`，单页应用使用哈希路由。
@@ -19,7 +21,19 @@ git commit -m "Publish meet-people page" -- docs/meet-people
 git push origin main
 ```
 
-在 [Actions](https://github.com/eonpaper123/nira-pages/actions) 确认对应提交的 Pages 部署成功，然后打开 `https://nira.social/p/meet-people`，核对实际内容、图片和交互。内容可能有缓存。需要回退时，对自己的发布提交执行 `git revert <提交号>` 后推送，重新核验。不要覆盖其他页面或修改公共发布配置。
+## 确认上线与补发
+
+1. 在 [Publish Nira Pages](https://github.com/eonpaper123/nira-pages/actions/workflows/pages.yml) 查看本次推送。发布任务会检出最新的 `main`，成功时在摘要中显示线上实际版本。多人连续提交时，最新版本会包含先前合并的内容。
+2. 打开 [活动页源站](https://eonpaper123.github.io/nira-pages/welcome/) 和 [官网入口](https://nira.social/p/welcome)，把链接中的 `welcome` 换成自己的页面名。核对页面标题、图片和按钮。官网外层返回 200 时，内嵌页面仍可能是 404。
+3. 如果没有新任务或线上版本落后，在上面的工作流页面点击 **Run workflow**，选择 **main** 发起新任务。命令行也可运行 `gh workflow run pages.yml --ref main`。请勿重跑旧的 `pages build and deployment`。系统还会按每小时第 13 和第 43 分钟的计划检查线上版本，发现不一致时补发。定时任务可能延迟。
+4. 如果线上版本已匹配但页面仍旧，检查资源地址和缓存。如果需要回退，对自己的发布提交执行 `git revert <提交号>` 并推送，重新核验。不要覆盖其他页面或修改公共发布配置。
+
+在仓库根目录可用以下命令对照远端与线上版本。两行提交号应当相同。
+
+```sh
+git ls-remote origin refs/heads/main
+curl -fsS "https://eonpaper123.github.io/nira-pages/pages-version.txt?check=$(date +%s)"
+```
 
 ## 在当前活动页内预约 Nira
 
