@@ -1,0 +1,6 @@
+Nira Christmas 2026
+
+The QR code generator in winter.js is adapted from QRCode for JavaScript.
+Copyright (c) 2009 Kazuhiko Arase. The license is included in winter.js.
+
+Keep your private mailbox code to yourself. Share only the invitation poster or the public tree link.
