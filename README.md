@@ -1,43 +1,43 @@
 # Nira 活动页
 
-[圣诞树](https://nira.social/christmas-2027) · [预约示例](https://nira.social/p/welcome) · [互动示例](https://nira.social/p/hello)
+[圣诞树](https://nira.social/christmas-2027) · [圣诞预约页](https://nira.social/p/christmas-reserve) · [预约示例](https://nira.social/p/welcome) · [互动示例](https://nira.social/p/hello)
 
-这个公开仓库只存放可公开的网页、素材和发布说明。每个页面使用独立目录。请勿提交名单、联系方式、凭据、私有源码、环境配置或未公开的素材。提交历史也公开。
+这个仓库和提交历史都是公开的。只提交可公开的网页、素材和构建脚本。不要提交用户名单、手机号、收信码、环境变量、令牌或其他私有资料。
 
-## 发布新页面
+## 发布自己的网页
 
-只需要这个仓库的写入权限。GitHub Actions 监听 `main`，只发布 `docs/`。无需登录 Vercel、配置域名或创建新的 Pages 项目。建议使用下方的一键发布命令。它会推送、等待线上版本、在漏触发时主动补发一次。需要 Node.js 18+、Git 和已登录的 GitHub CLI。
+1. 取得这个仓库的写入权限，切到 `main` 后运行 `git pull --ff-only`。无需登录 Vercel，也不需要主站代码或数据库权限。
+2. 在 `docs/<页面名>/index.html` 制作页面，例如 `docs/meet-people/index.html`。目录名最多 64 个字符，用小写英文字母和数字，词间可以加一个短横线。先确认目录未被占用。
+3. 将脚本、字体、样式、图片、音视频都打入网页或者放在本页目录中，用 `./` 相对路径引用。支持 JavaScript、动画、音视频和单页应用。单页应用使用哈希路由。页面在官网隔离环境中运行，不能依赖外部 CDN、浏览器本地存储、主站 Cookie、任意第三方接口或直接提交表单。
+4. 在仓库根目录使用 Node.js 22 或更新版本执行下列命令，在手机和桌面尺寸下检查 [本地预览](http://127.0.0.1:8080/meet-people/)。
 
-圣诞树首页固定为 [nira.social/christmas-2027](https://nira.social/christmas-2027)，对应 `docs/christmas-2026/`。保留原目录，邀请链接只携带公开的 `tree` 编号。树主私密收信码永远不能加入链接、二维码或日志。
+```sh
+node scripts/build-pages.mjs
+node scripts/deploy-pages.mjs --check
+python3 -m http.server 8080 --bind 127.0.0.1 --directory dist/site
+```
 
-**圣诞活动验收** 请用已有邀请海报扫码。扫码后地址应为 `nira.social/christmas-2027?tree=…`，访客无需收信码即可选挂件并进入写信页。旧海报会先经过原地址，再回到官网。直接打开首页应能选择树的配色，点击「预约体验」可打开官方表单。验收时请不要向用户发送测试信件。
-
-1. 用自己的 GitHub 账号取得本仓库的写入权限。切到 `main` 并运行 `git pull --ff-only`。
-2. 新建 `docs/<页面名>/index.html`，例如 `docs/meet-people/index.html`。页面名最长 64 个字符，只用小写英文字母、数字，词间可用单个短横线。先确认目录未被占用。
-3. 图片、脚本和样式都放在本页目录里，用相对路径（例如 `./style.css`）。可使用浏览器动画、视频和 JavaScript。使用构建工具时只放可公开的构建产物，资源基准路径设为 `./`，单页应用使用哈希路由。
-4. 在仓库根目录执行 `python3 -m http.server 8080 --bind 127.0.0.1 --directory docs`，打开 [本地页面](http://127.0.0.1:8080/meet-people/)，检查手机与电脑布局。
-5. 只提交自己的目录。下面以 `meet-people` 为例。
+5. 只提交自己的页面。普通推送到 `main` 或合并到 `main` 后会自动发布到 [nira.social/p/meet-people](https://nira.social/p/meet-people)。把示例名称换成你的页面名。
 
 ```sh
 git add -- docs/meet-people
 git diff --cached --stat
 git commit -m "Publish meet-people page" -- docs/meet-people
-node scripts/publish.mjs
+git push origin main
 ```
 
-## 确认上线与补发
+如果同时装有 GitHub CLI 并已登录，可以用 `node scripts/publish.mjs` 代替最后的推送命令。它会推送、核对官网版本，必要时补发。已经推送过的同事可运行 `node scripts/publish.mjs --verify` 核对和补发。补发需要本仓库的 Actions 写入权限。
 
-1. 看到“线上版本已确认”后再验收网页。已从 GitHub 网页合并或用普通 Git 推送的同事可以运行 `node scripts/publish.mjs --verify`，跳过推送，仅检查远端并在需要时补发。补发需要该仓库的 Actions 写入权限。发布任务会检出最新的 `main`。请勿用旧任务的重跑按钮发布新提交。
-2. 打开 [活动页源站](https://eonpaper123.github.io/nira-pages/welcome/) 和 [官网入口](https://nira.social/p/welcome)，把链接中的 `welcome` 换成自己的页面名。核对页面标题、图片和按钮。官网外层返回 200 时，内嵌页面仍可能是 404。
-3. 如命令超时或无法使用命令行，在 [Publish Nira Pages](https://github.com/eonpaper123/nira-pages/actions/workflows/pages.yml) 点击 **Run workflow**，选择 **main** 新建任务。定时检查可能延迟或跳过，请以线上实际版本为准。
-4. 如果线上版本已匹配但页面仍旧，检查资源地址和缓存。如果需要回退，对自己的发布提交执行 `git revert <提交号>` 并推送，重新核验。不要覆盖其他页面或修改公共发布配置。
+## 确认上线
 
-在仓库根目录可用以下命令对照远端与线上版本。两行提交号应当相同。
+[发布任务](https://github.com/eonpaper123/nira-pages/actions/workflows/pages.yml) 会打包网站、上传文件，在整份发布清单就绪后切换版本。打开官网实际操作页面，检查按钮、图片和手机布局。下面两行分别显示远端主分支与官网生效的提交号，发布完成后应一致。
 
 ```sh
 git ls-remote origin refs/heads/main
-curl -fsS "https://eonpaper123.github.io/nira-pages/pages-version.txt?check=$(date +%s)"
+curl -fsS https://nira.social/published/version.txt
 ```
+
+如果推送后没有新任务，在发布任务中选择 **Run workflow**，选择 **main**。旧任务只对应旧提交。需要回退时，用 `git revert <自己的提交号>` 生成回退提交，再推送并核验。不要覆盖同事的其他页面。
 
 ## 在当前活动页内预约 Nira
 
@@ -56,4 +56,10 @@ curl -fsS "https://eonpaper123.github.io/nira-pages/pages-version.txt?check=$(da
 
 在 `https://nira.social/p/<页面名>` 中点击后，官方表单覆盖在当前活动页上。预约归入同一份 Nira 名单，手机号去重。分享链接可以带 `?invite_code=有效邀请码`，由官网表单处理。活动页不会收到手机号、微信号或预约结果。测试时打开表单确认可用即可，请勿提交虚构数据。
 
-直接在本地或 GitHub Pages 打开示例时，按钮跳转至官网预约页。正式链接请使用 `nira.social/p/` 地址。活动页在隔离环境中运行，请勿依赖 Cookie、本地存储、直接提交表单、读取父页面或跳转顶层窗口。
+本地预览中的预约链接会直接打开官网。线上请使用 `nira.social/p/<页面名>` 入口。
+
+## 圣诞活动
+
+- `docs/christmas-2026/index.html` 对应 [圣诞树首页](https://nira.social/christmas-2027)，`docs/christmas-reserve/index.html` 对应 [预约入口](https://nira.social/p/christmas-reserve)。两页共用 `winter.css`、`winter.js` 及 `scripts/christmas/`。请先构建，再预览 `dist/site` 中的页面。
+- 新邀请海报和链接只带公开树编号。朋友打开就可选择挂件和写信。6 位字母数字收信码只给树主本人，原 20 位码继续有效。验收时不要向用户发送测试信件，不要把收信码写入链接、二维码、日志或截图。
+- GitHub Pages 仅保留已发出的旧地址跳转。所有新邀请和宣传物料都使用官网地址。

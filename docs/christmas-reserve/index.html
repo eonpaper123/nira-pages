@@ -2,19 +2,19 @@
 <html lang="zh-CN" data-theme="classic">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3fL+TQx3yrqLeN8emDCGrJz+J+EX9QUUFXgM8yofFjQ=' https://eonpaper123.github.io/nira-pages/christmas-2026/; style-src 'unsafe-inline' https://eonpaper123.github.io/nira-pages/christmas-2026/; img-src https://eonpaper123.github.io/nira-pages/christmas-2026/ data:; connect-src https://zzdkszurzpccnvgsejwd.supabase.co/functions/v1/christmas-2026/; base-uri 'none'; form-action 'none'; object-src 'none'">
+<!--CSP-->
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#08241f">
 <meta name="referrer" content="no-referrer">
 <title>圣诞体验邀请函 · 预约 Nira</title>
 <meta name="description" content="预约成为 Nira 首批体验用户，分享邀请海报并查询奖励。">
-<link rel="stylesheet" href="https://eonpaper123.github.io/nira-pages/christmas-2026/winter.css">
-<link rel="preload" as="script" href="https://eonpaper123.github.io/nira-pages/christmas-2026/winter.js?v=tree2027-0">
 
 <meta property="og:title" content="圣诞体验邀请函 · 预约 Nira">
 <meta property="og:description" content="预约成为 Nira 首批体验用户，邀请朋友一起参加圣诞活动。">
 
+<link rel="icon" href="data:,">
 <style>
+/* NIRA_STYLE */
 #prepare~#app,#prepare~#menu,#prepare~#niraSites,#prepare~#ranking{display:none!important}
 #prepare{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;padding:18px;text-align:center;color:#fff2d5;background:radial-gradient(ellipse at center,#154835,#071f1c);font:15px/1.7 system-ui,sans-serif}
 #prepare span{font-size:30px;color:#ffd185}
@@ -28,6 +28,7 @@
   <p id="loadText">正在打开圣诞体验邀请函…</p>
   <button type="button" id="retryAssets" hidden>重新加载</button>
 </div>
+<!--NIRA_RETRY-->
 <main id="app" class="shell" data-page="home">
   <header><img class="brandMark" data-art="shared-mark.svg" alt="Nira">
     <button type="button" id="back" hidden>‹&nbsp; 返回</button>
@@ -168,11 +169,11 @@
   <button type="button" id="confirmCode" class="primary">已保存，生成邀请海报</button>
  </div>
  <div id="restoreTicket" hidden>
-  <label for="restoreCode">输入种树时保存的 20 位私密收信码</label>
-  <input id="restoreCode" type="text" autocomplete="off" inputmode="text" autocorrect="off" autocapitalize="characters" spellcheck="false" maxlength="32" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX">
+  <label for="restoreCode">输入私密收信码</label>
+  <input id="restoreCode" type="text" autocomplete="off" inputmode="text" autocorrect="off" autocapitalize="characters" spellcheck="false" maxlength="32" placeholder="6 位字母和数字，不区分大小写">
   <p id="ticketError" role="alert"></p>
   <button type="button" id="restoreButton" class="primary">回到我的树</button>
-  <p class="note">来给朋友挂礼物？请直接扫朋友的邀请海报，无需收信码。收信码只供树主找回信件，丢失后无法补发。</p>
+  <p class="note">原来的 20 位收信码仍可使用。给朋友挂礼物只需扫邀请海报，无需收信码。</p>
  </div>
 </dialog>
 
@@ -234,71 +235,6 @@
   </div>
 </dialog>
 <div id="notice" role="status" hidden></div>
-<script src="https://eonpaper123.github.io/nira-pages/christmas-2026/gifts-1.js"></script>
-<script src="https://eonpaper123.github.io/nira-pages/christmas-2026/gifts-2.js"></script>
-<script src="https://eonpaper123.github.io/nira-pages/christmas-2026/gifts-3.js"></script>
-<script src="https://eonpaper123.github.io/nira-pages/christmas-2026/gifts-4.js"></script>
-<script src="https://eonpaper123.github.io/nira-pages/christmas-2026/gifts-5.js"></script>
-<script src="https://eonpaper123.github.io/nira-pages/christmas-2026/gifts-6.js"></script>
-<script src="https://eonpaper123.github.io/nira-pages/christmas-2026/gifts-7.js"></script>
-<script>
-(()=>{
-  const label=document.getElementById('loadText');
-  const button=document.getElementById('retryAssets');
-  const packs=["reservation-template.jpg","shared-blindBox.png","classic-orbit-open.webp","nira-orbit-open.webp","shared-cocoa.webp","pink-mooncat.webp","pink-cane.webp"];
-  // The Nira parent opens the official form and passes the invitation code.
-  if (!location.hash && !new URLSearchParams(location.search).has('tree')) location.replace('#reserve');
-  function setupBooking(){
-    const original=window.Reservation;
-    window.Reservation=Object.freeze({...original,url(value){
-      const url=new URL('https://nira.social/p/christmas-reserve');
-      const code=original.code(value);
-      if(code) url.searchParams.set('invite_code',code);
-      return url.href;
-    }});
-    if (window.parent===window) {
-      const booking=new URL('https://nira.social/shenzhen-colorrun#reserve');
-      const code=new URLSearchParams(location.search).get('invite_code');
-      if (/^(?:[a-zA-Z0-9]{6}|[a-fA-F0-9]{32})$/.test(code||'')) booking.searchParams.set('invite_code',code);
-      for (const id of ['openBooking','goSite','sentReserve']) {
-        document.getElementById(id).onclick=event=>{
-          event.preventDefault();
-          location.assign(booking.href);
-        };
-      }
-    }
-  }
-  const ready=name=>name==='winter.css' ? Array.from(document.styleSheets).some(s=>s.href && new URL(s.href).pathname.endsWith('/winter.css')) : name==='winter.js' ? !document.getElementById('prepare') : !!(window.niraArt && window.niraArt[packs[Number(name[6])-1]]);
-  const attach=(name,attempt)=>new Promise((resolve,reject)=>{
-    const css=name.endsWith('.css');
-    const el=document.createElement(css?'link':'script');
-    const url='https://eonpaper123.github.io/nira-pages/christmas-2026/'+name+(name==='winter.js'?'?v=tree2027-'+attempt:(attempt?'?retry='+attempt:''));
-    if(css){el.rel='stylesheet';el.href=url;}else{el.src=url;}
-    el.onload=resolve;
-    el.onerror=()=>{el.remove();reject(new Error('resource unavailable'));};
-    document.head.appendChild(el);
-  });
-  async function load(name){
-    if(ready(name))return;
-    for(let i=0;i<4;i++){
-      if(i>0){
-        label.textContent='网络有点慢，正在重新加载…';
-        await new Promise(done=>setTimeout(done,550*i));
-      }
-      try{await attach(name,i);}catch{continue;}
-      if(ready(name))return;
-      if(name==='winter.js')break;
-    }
-    throw new Error('incomplete');
-  }
-  button.onclick=()=>location.reload();
-  Promise.all(['winter.css',...packs.map((_,i)=>'gifts-'+(i+1)+'.js')].map(load))
-    .then(()=>load('winter.js')).then(setupBooking)
-    .catch(()=>{
-      label.textContent='邀请函还没加载完整，请检查网络后重试。';
-      button.hidden=false;
-    });
-})();
-</script>
+<!--NIRA_APP-->
 </body>
 </html>

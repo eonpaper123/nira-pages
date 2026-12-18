@@ -23,8 +23,8 @@ assert.ok(Object.keys(art).length >= 160);
 for (const [key, url] of Object.entries(art)) {
   assert.match(url, /^data:image\/(jpeg|png|webp|svg\+xml);base64,[a-zA-Z0-9+/]+=*$/, key);
 }
-const page = source("index.html");
-const reserve = read("docs/christmas-reserve/index.html");
+const reserve = process.argv[3] === "reserve";
+const page = reserve ? read("docs/christmas-reserve/index.html") : source("index.html");
 const tags = new Set();
 function script(code) {
   assert.doesNotMatch(code, /<\/script/i);
@@ -36,39 +36,14 @@ function replaceExactly(s, old, value) {
   return s.replace(old, () => value);
 }
 let app = source("winter.js");
-const apiStart = app.indexOf("window.TreeService=");
-const apiEnd = app.indexOf('(()=>{"use strict";const e=e=>document.getElementById', apiStart);
-assert.ok(apiStart > 0 && apiEnd > apiStart);
-app = app.slice(0,apiStart) + read("scripts/christmas/tree-service.js") + "\n" + app.slice(apiEnd);
-app = app.slice(0,app.indexOf("document.querySelectorAll('[data-art]')")) +
-  read("scripts/christmas/art.js") + "\n" + app.slice(app.indexOf("window.NIRA_CONFIG="));
-app = app.replace("const illustrations=window.niraArt;", "").replace(/illustrations\["([^"]+)"\]/g, (_,key) => {
-  assert.ok(art[key], key);
-  return JSON.stringify(key);
-});
-for (const [a,b] of [
-  ['if(e.getAttribute("src")!==t)e.src=t','bindArt(e,t)'],
-  ['t.src=artwork[c.theme][e]', 'bindArt(t,artwork[c.theme][e])'],
-  ['g.src=artwork[c.theme][e.gift]', 'bindArt(g,artwork[c.theme][e.gift])'],
-  ['e("chosenGift").src=artwork[c.theme][c.gift]', 'bindArt(e("chosenGift"),artwork[c.theme][c.gift])'],
-  ['n.src=artwork[c.theme][e.mail]', 'bindArt(n,artwork[c.theme][e.mail])'],
-  ['e("closedMail").src=artwork[c.theme][t.mail]', 'bindArt(e("closedMail"),artwork[c.theme][t.mail])'],
-  ['e("closedMail").src=artwork[c.theme][u.mail+"-open"]', 'bindArt(e("closedMail"),artwork[c.theme][u.mail+"-open"])'],
-  ['const n=i("img",t);n.alt="";n.src=e;return n','const n=i("img",t);n.alt="";bindArt(n,e);return n'],
-  ['function r(e){return new Promise(((t,n)=>{const o=new Image;o.crossOrigin','async function r(e){e=await waitArt(e);return new Promise(((t,n)=>{const o=new Image;o.crossOrigin'],
-  ['const o=document.getElementById("reserveTemplate");','await waitArt("reservation-template.jpg");const o=document.getElementById("reserveTemplate");']
-]) app = replaceExactly(app, a, b);
-
-const setup = reserve.slice(reserve.indexOf("function setupBooking()"),reserve.indexOf("\n  }",reserve.indexOf("function setupBooking()"))+4);
-assert.ok(setup.includes("window.Reservation="));
-const startup = [
-  "if (new URLSearchParams(location.search).get('entry') === 'reserve') {",
-  "  if (!location.hash && !new URLSearchParams(location.search).has('tree')) location.replace('#reserve');",
-  "  document.querySelector('.ns-sub').textContent='点击下方按钮填写手机号和微信号。通过好友专属链接进入，邀请码会自动填入。';",
-  "  document.getElementById('openBooking').firstChild.textContent='立即预约体验 ';",
-  "}"
-].join("\n");
-app = startup + "\n" + app + "\nwatchArtwork(" + Object.keys(art).length + ");\nif (new URLSearchParams(location.search).get('entry')==='reserve') {\n" + setup + "\nsetupBooking();\n}";
+for (const [,name] of app.matchAll(/:\s*"([\w-]+\.(?:webp|png|svg|jpg))"/g)) assert.ok(art[name],name);
+app = replaceExactly(app,"/* NIRA_INLINE_ART */",read("scripts/christmas/art.js"));
+app = replaceExactly(app,"/* NIRA_TREE_SERVICE */",read("scripts/christmas/tree-service.js"));
+if (reserve) {
+  const landing = "if (!location.hash && !new URLSearchParams(location.search).has('tree')) location.replace('#reserve');";
+  app = landing + "\n" + app + "\n" + read("scripts/christmas/booking.js");
+}
+app += "\nwatchArtwork(" + Object.keys(art).length + ");\n";
 const retry = [
   "(() => {",
   "const button = document.getElementById('retryAssets');",
@@ -82,16 +57,10 @@ const retry = [
   "setTimeout(showRetry,6000);",
   "})();"
 ].join("\n");
-let html = page.slice(0,page.indexOf('<script src='))
-  .replace("</style>", ".retry-art{position:fixed;z-index:999;right:12px;bottom:calc(75px + env(safe-area-inset-bottom));background:#fff4dc;color:#84261f;border:1px solid #d4b586;box-shadow:0 2px 8px #0004;border-radius:100px;font:600 13px system-ui;padding:10px 16px}</style>")
-  .replace("输入种树时保存的 20 位私密收信码", "输入私密收信码")
-  .replace("XXXX-XXXX-XXXX-XXXX-XXXX", "6 位字母和数字，旧 20 位码也可用")
-  .replace(/<meta http-equiv="Content-Security-Policy".*?>/,"<!--CSP-->")
-  .replace(/<script>[\s\S]*?<\/script>/,"")
-  .replace(/<link .+>\n/g, "")
-  .replace("<style>",() => '<link rel="icon" href="data:,">\n<style>\n' + source("winter.css") + "\n")
-  .replace('<main id="app"', () => script(retry) + '\n<main id="app"');
-html += script(app) + "\n";
+let html = replaceExactly(page, "/* NIRA_STYLE */",source("winter.css"));
+html = replaceExactly(html,"<!--NIRA_RETRY-->",script(retry));
+assert.equal(html.split("<!--NIRA_APP-->").length,2);
+html = html.split("<!--NIRA_APP-->")[0] + script(app) + "\n";
 assert.ok(Buffer.byteLength(html) < 215000, "The first interactive screen is too large");
 const first = Buffer.byteLength(html);
 const priority = ["shared-mark.svg","shared-trophy.svg","shared-tree.png","shared-cashBag.svg",
@@ -125,7 +94,7 @@ const policy = ["default-src 'none'", "script-src " + [...tags].join(" "), "styl
  "base-uri 'none'","form-action 'none'"].join("; ");
 html = html.replace("<!--CSP-->", '<meta http-equiv="Content-Security-Policy" content="' + policy + '">') + '</body></html>\n';
 assert.doesNotMatch(html, /<script [^>]*src=|<link [^>]*href="https?:|github\.io|supabase\.co/i);
-const file = "tree-" + sha(html).slice(0,12) + ".html";
+const file = reserve ? "reserve.html" : "tree.html";
 const output = resolve(process.argv[2] || "dist", file);
 mkdirSync(dirname(output), {recursive:true});
 writeFileSync(output,html);

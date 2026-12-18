@@ -21,9 +21,9 @@ function inspect(dir) {
   }
 }
 inspect("docs");
-execFileSync(process.execPath,["scripts/build-christmas.mjs","dist/christmas"],{stdio:"inherit"});
-const winter = readdirSync("dist/christmas").find(name=>/^tree-[a-f0-9]{12}\.html$/.test(name));
-assert.ok(winter);
+for (const entry of ["tree","reserve"]) {
+  execFileSync(process.execPath,["scripts/build-christmas.mjs","dist/christmas",entry],{stdio:"inherit"});
+}
 const slugs = readdirSync("docs",{withFileTypes:true}).filter(entry=>entry.isDirectory()).map(e=>e.name).sort();
 
 function legacyRedirect(slug) {
@@ -45,7 +45,7 @@ for (const slug of slugs) {
   const src="docs/"+slug, dst="dist/site/"+slug;
   mkdirSync(dst,{recursive:true});
   if (slug==="christmas-2026" || slug==="christmas-reserve")
-    copyFileSync(resolve("dist/christmas",winter),dst+"/index.html");
+    copyFileSync(resolve("dist/christmas",slug==="christmas-2026"?"tree.html":"reserve.html"),dst+"/index.html");
   else cpSync(src,dst,{recursive:true,filter:path=>!path.endsWith("/.DS_Store")});
   assert.ok(readFileSync(dst+"/index.html","utf8").trim(),slug+" has no index.html");
   mkdirSync("dist/legacy/"+slug,{recursive:true});

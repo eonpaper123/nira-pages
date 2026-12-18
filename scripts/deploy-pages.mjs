@@ -27,8 +27,11 @@ function packageDir(dir) {
         "Package dependencies in the page folder: "+path);
     }
     const parts=[];
+    const boundary=Buffer.from("acceptArt(document.currentScript)</script>\n");
+    const first=path.endsWith(".html") ? bytes.indexOf(boundary) : -1;
+    const prefix=first<0 ? 256*1024 : Math.min(first+boundary.length,3*1024*1024);
     for (let i=0;i<bytes.length;) {
-      const length=i===0 && path.endsWith(".html") ? 256*1024 : 3*1024*1024;
+      const length=i===0 && path.endsWith(".html") ? prefix : 3*1024*1024;
       const block=bytes.subarray(i,i+length);
       const hash=createHash("sha256").update(block).digest("hex");
       parts.push({hash,bytes:block.length});
