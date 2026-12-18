@@ -5,7 +5,7 @@ import { setTimeout as wait } from 'node:timers/promises';
 const repo = 'eonpaper123/nira-pages';
 const api = 'repos/' + repo;
 const workflow = api + '/actions/workflows/pages.yml';
-const version = 'https://eonpaper123.github.io/nira-pages/pages-version.txt';
+const version = 'https://nira.social/published/version.txt';
 const run = (command, ...args) => execFileSync(command, args, {
   encoding: 'utf8', timeout: 60000, stdio: ['ignore', 'pipe', 'inherit'],
 }).trim();
