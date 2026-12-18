@@ -11,7 +11,7 @@ window.TreeService = (() => {
   const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2,"0")).join("");
   const token = () => hex(crypto.getRandomValues(new Uint8Array(32)));
   let credential = token();
-  let privateCode = "", mine = null, saved = false;
+  let privateCode = "", mine = null, choosingOwner = false;
   const connectionError = "暂时连不上圣诞邮局，请稍后重试。";
 
   async function request(path, method, body, bearer) {
@@ -69,8 +69,19 @@ window.TreeService = (() => {
     mine = {id:tree.id,theme:tree.theme,name:tree.treeName};
     return tree;
   }
+  // A dismissed poster may still be creating its tree. Never allow a second
+  // identity to replace the one that is being issued or restored.
+  async function chooseOwner(operation) {
+    if (choosingOwner) throw new Error("正在确认树主身份，请稍后再试。");
+    choosingOwner = true;
+    try { return await operation(); }
+    finally { choosingOwner = false; }
+  }
   async function restore(input) {
     if (visiting || mine) throw new Error("请从活动首页输入收信码。");
+    return chooseOwner(() => restoreOwner(input));
+  }
+  async function restoreOwner(input) {
     const code = input.toUpperCase().replace(/[\s-]/g,"");
     let auth;
     if (shortCode.test(code)) {
@@ -86,7 +97,6 @@ window.TreeService = (() => {
     remember(tree);
     privateCode = code;
     credential = auth;
-    saved = true;
     return tree;
   }
   async function read() {
@@ -98,6 +108,10 @@ window.TreeService = (() => {
   }
   async function publish(theme,treeName) {
     if (visiting) throw new Error("请先回到自己的树。");
+    if (!mine) return chooseOwner(() => publishOwner(theme,treeName));
+    return publishOwner(theme,treeName);
+  }
+  async function publishOwner(theme,treeName) {
     // Retain the same credential across retries, including a lost create response.
     if (!privateCode) {
       const issued = await mailbox("create");
@@ -111,7 +125,7 @@ window.TreeService = (() => {
     return created || await read();
   }
   function invitation() {
-    if (!mine || visiting) throw new Error("请先保存自己的树。");
+    if (!mine || visiting) throw new Error("请先生成自己的树。");
     return home+"?tree="+mine.id;
   }
   async function send(gift) {
@@ -122,8 +136,6 @@ window.TreeService = (() => {
     read, publish, invitation, token, send, visiting, home, restore,
     get owned() {return Boolean(mine) && !visiting},
     get checked() {return true},
-    get saved() {return saved},
-    confirm() {saved=true},
     code() {
       if (visiting || !mine) return "";
       return legacyCode.test(privateCode) ? privateCode.match(/.{4}/g).join("-") : privateCode;

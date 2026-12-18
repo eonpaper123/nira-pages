@@ -165,7 +165,7 @@
   </div>
   <p id="ticketInfo" class="note"></p>
   <button type="button" id="ticketCopy" class="secondary">复制收信码</button>
-  <button type="button" id="confirmCode" class="primary">已保存，生成邀请海报</button>
+  <button type="button" id="ticketBack" class="primary">回到我的树</button>
  </div>
  <div id="restoreTicket" hidden>
   <label for="restoreCode">输入私密收信码</label>
@@ -192,7 +192,7 @@
 </dialog>
 <dialog id="sheet" aria-labelledby="sheetTitle">
   <div class="dialog-head">
-    <h2 id="sheetTitle"></h2>
+    <h2 id="sheetTitle" tabindex="-1"></h2>
     <button id="close" type="button" aria-label="关闭">×</button>
   </div>
   <div hidden id="sitePreview">
@@ -208,16 +208,19 @@
     </div>
   </div>
   <div id="shareContent" hidden>
-
     <p id="loading" role="status">正在准备邀请海报…</p>
-    <img id="poster" alt="带二维码的圣诞树邀请海报" hidden>
-    <p id="posterHint" class="note">扫码为我挂上礼物，写封圣诞信。</p>
+    <button id="retryPoster" type="button" class="secondary" hidden>重新生成海报</button>
+    <img id="poster" alt="带二维码的圣诞树邀请海报" aria-describedby="posterHint" hidden>
+    <p id="posterHint" class="note" hidden>长按图片，发给朋友</p>
     <div class="actions">
-      <a class="secondary" id="download" download="圣诞树邀请海报.png">保存海报</a>
-      <button class="secondary" type="button" id="copy">复制邀请链接</button>
+      <button class="secondary" type="button" id="copy" hidden>复制邀请链接</button>
+      <a class="secondary" id="download" download="圣诞树邀请海报.png" hidden>保存海报</a>
     </div>
     <textarea id="copyText" readonly aria-label="邀请内容" hidden></textarea>
-    <p id="ownerHelp" class="note">把海报或链接发给朋友，扫码就能挂礼物。收信码只留给自己。</p>
+    <div id="ownerHelp" class="note" hidden>
+      <p>离开页面后，找回这棵树需要收信码。</p>
+      <button type="button" id="viewPrivateCode" aria-haspopup="dialog">查看我的私密收信码</button>
+    </div>
   </div>
   <div hidden id="mailContent">
     <div id="mailList"></div>
@@ -232,6 +235,22 @@
     <button id="openLetter" class="primary" type="button"></button>
     <button class="text-link" id="listAgain" type="button">返回来信</button>
   </div>
+</dialog>
+<dialog id="betaInvite" aria-labelledby="betaTitle" aria-describedby="betaIntro betaPrize">
+  <div class="beta-emblem" aria-hidden="true">
+    <img data-art="shared-cat.png" alt="">
+  </div>
+  <h2 id="betaTitle" tabindex="-1" autofocus>想参加 Nira 内测吗？</h2>
+  <p id="betaIntro">Nira 是你的个人社交助理。<br>每周三，为你匹配一位合拍的新朋友。</p>
+  <div id="betaPrize">
+    <img data-art="shared-airpods.png" alt="">
+    <div>
+      <strong>抽 AirPods Pro</strong>
+      <p>首批预约用户自动参与上线抽奖</p>
+    </div>
+  </div>
+  <button class="primary" type="button" id="betaBook">预约席位</button>
+  <button type="button" id="betaDecline">这次拒绝</button>
 </dialog>
 <div id="notice" role="status" hidden></div>
 <!--NIRA_APP-->

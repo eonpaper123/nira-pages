@@ -30,7 +30,7 @@ test("the original 20-character credential continues to work, including grouped 
     return ok(tree);
   });
   await api.restore(legacy.toLowerCase().match(/.{4}/g).join("-"));
-  assert.ok(valid && api.owned && api.saved && api.code().replaceAll("-","") === legacy);
+  assert.ok(valid && api.owned && api.code().replaceAll("-","") === legacy);
   assert.ok(api.invitation()==="https://nira.social/christmas-2027?tree="+tree.id);
 });
 
@@ -49,13 +49,13 @@ test("new owner code, session renewal, and restore do not enter the public URL",
   const api = service(backend);
   assert.ok(!api.code());
   await api.publish("classic","demo");
-  assert.ok(api.code()===short && !api.saved);
-  api.confirm();
+  assert.ok(api.code()===short && api.owned);
+  assert.equal(api.invitation(),"https://nira.social/christmas-2027?tree="+tree.id);
   active = dummy();
   await Promise.all([api.read(),api.read()]);
   const recovered = service(backend);
   await recovered.restore(" "+short.toLowerCase()+" ");
-  assert.ok(creates===1 && restores===2 && recovered.owned && recovered.saved);
+  assert.ok(creates===1 && restores===2 && recovered.owned);
   assert.ok(recovered.invitation()==="https://nira.social/christmas-2027?tree="+tree.id);
   assert.ok(!recovered.invitation().includes(short));
 });
@@ -75,4 +75,97 @@ test("public visitor reads with one network retry and cannot access the owner co
   await assert.rejects(visitor.publish("classic"));
   assert.throws(()=>visitor.invitation());
   assert.equal(calls,2);
+});
+
+test("closing an invitation never lets a second owner replace the pending credential", async () => {
+  const randomCode = () => Array.from(randomBytes(6),(n,i)=>i%2?"23456789"[n%8]:"ABCDEFGH"[n%8]).join("");
+  for (const first of ["create","restore"]) {
+    const identity = randomCode();
+    let resume, requests = 0;
+    const pending = new Promise(resolve=>{resume=resolve});
+    const api = service(async (path,opts) => {
+      if (path==="mailbox") {
+        ++requests;
+        assert.equal(JSON.parse(opts.body).action, first);
+        await pending;
+        return ok({token:dummy(),...(first==="create"?{code:identity}:{})});
+      }
+      return ok(tree);
+    });
+    const operation = first==="create" ? api.publish("classic","demo") : api.restore(identity);
+    await assert.rejects(api.restore(randomCode()),/正在确认/);
+    await assert.rejects(api.publish("classic","demo"),/正在确认/);
+    resume();
+    await operation;
+    assert.ok(requests===1 && api.owned && api.code()===identity);
+  }
+});
+
+// Exercise the handoff independently of a particular browser's native menu.
+function invitationPage() {
+  const source = readFileSync(new URL("invitation.js",import.meta.url),"utf8");
+  let now = 1000, count = 0;
+  const messages = [];
+  const window = new EventTarget(), document = new EventTarget();
+  const sheet = new EventTarget(), poster = new EventTarget();
+  const elements = {sheet, betaDecline:{}, betaBook:{},
+    betaInvite:{showModal(){++count},close(){}}};
+  document.getElementById = id => elements[id];
+  window.parent = {postMessage:(...args)=>messages.push(args)};
+  poster.naturalWidth = 1080;
+  const navigator = {userAgent:"MicroMessenger",maxTouchPoints:5};
+  vm.runInNewContext(source+"\ninstallReturnInvite(poster,()=>true);",
+    {window, document, navigator, poster, Date:{now:()=>now}});
+  function emit(target,type,props={}) {
+    const event = Object.assign(new Event(type,{cancelable:true}),props);
+    if(target===document && type==="touchstart") Object.defineProperty(event,"target",{value:poster});
+    assert.ok(target.dispatchEvent(event),"native interaction was intercepted");
+  }
+  const visibility = hidden => {document.hidden=hidden;emit(document,"visibilitychange")};
+  return {
+    elements, messages, count:()=>count, delay:ms=>{now+=ms},
+    hold(ms=550,end="touchend") {
+      emit(document,"touchstart",{touches:[{clientX:4,clientY:6}]});
+      now+=ms;
+      if(end==="scroll") emit(poster,"touchmove",{touches:[{clientX:4,clientY:63}]});
+      emit(poster,end==="scroll"?"touchend":end);
+    },
+    visibility, cycle(){visibility(true);visibility(false)},
+    windowEvent:type=>emit(window,type),
+    close:()=>emit(sheet,"close"),
+  };
+}
+
+test("return invitation waits for a hold and departure and respects a refusal",()=>{
+  const p=invitationPage();
+  p.cycle();
+  p.hold(80);p.cycle();
+  p.hold(520,"scroll");p.cycle();
+  p.hold(510,"touchcancel");p.delay(25000);p.cycle();
+  p.hold();p.close();p.cycle();
+  p.hold();p.visibility(true);
+  assert.equal(p.count(),0);
+  p.visibility(false);p.windowEvent("pageshow");
+  assert.equal(p.count(),1);
+  p.elements.betaDecline.onclick();
+  p.hold();p.cycle();
+  assert.equal(p.count(),1);
+  assert.deepEqual(p.messages,[]);
+});
+
+test("only an explicit seat request opens the official booking form",()=>{
+  const p=invitationPage();
+  p.hold();p.windowEvent("pagehide");p.windowEvent("pageshow");
+  assert.equal(p.count(),1);
+  assert.deepEqual(p.messages,[]);
+  p.elements.betaBook.onclick();
+  assert.deepEqual(p.messages,[["nira:reserve","https://nira.social"]]);
+});
+
+test("a momentary focus change does not count as leaving for the WeChat picker",()=>{
+  const p=invitationPage();
+  p.hold();p.windowEvent("blur");p.delay(100);p.windowEvent("focus");
+  assert.equal(p.count(),0);
+  p.hold();p.windowEvent("blur");p.delay(2500);p.windowEvent("focus");
+  assert.equal(p.count(),1);
 });

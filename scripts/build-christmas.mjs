@@ -39,6 +39,7 @@ let app = source("winter.js");
 for (const [,name] of app.matchAll(/:\s*"([\w-]+\.(?:webp|png|svg|jpg))"/g)) assert.ok(art[name],name);
 app = replaceExactly(app,"/* NIRA_INLINE_ART */",read("scripts/christmas/art.js"));
 app = replaceExactly(app,"/* NIRA_TREE_SERVICE */",read("scripts/christmas/tree-service.js"));
+app = replaceExactly(app,"/* NIRA_INVITATION */",read("scripts/christmas/invitation.js"));
 if (reserve) {
   const landing = "if (!location.hash && !new URLSearchParams(location.search).has('tree')) location.replace('#reserve');";
   app = landing + "\n" + app + "\n" + read("scripts/christmas/booking.js");
