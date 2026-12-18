@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="classic">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JhPHFt798ZwbLoOaYzsY1x8Kip7sT1XvKDDJrQJmj+k=' https://eonpaper123.github.io/nira-pages/christmas-2026/; style-src 'unsafe-inline' https://eonpaper123.github.io/nira-pages/christmas-2026/; img-src https://eonpaper123.github.io/nira-pages/christmas-2026/ data:; connect-src https://zzdkszurzpccnvgsejwd.supabase.co/functions/v1/christmas-2026/; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08241f">
+<meta name="referrer" content="no-referrer">
+<title>圣诞体验邀请函 · 预约 Nira</title>
+<meta name="description" content="预约成为 Nira 首批体验用户，分享邀请海报并查询奖励。">
+<link rel="stylesheet" href="https://eonpaper123.github.io/nira-pages/christmas-2026/winter.css">
+<link rel="preload" as="script" href="https://eonpaper123.github.io/nira-pages/christmas-2026/winter.js">
+
+<meta property="og:title" content="圣诞体验邀请函 · 预约 Nira">
+<meta property="og:description" content="预约成为 Nira 首批体验用户，邀请朋友一起参加圣诞活动。">
+
+<style>
+#prepare~#app,#prepare~#menu,#prepare~#niraSites,#prepare~#ranking{display:none!important}
+#prepare{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;padding:18px;text-align:center;color:#fff2d5;background:radial-gradient(ellipse at center,#154835,#071f1c);font:15px/1.7 system-ui,sans-serif}
+#prepare span{font-size:30px;color:#ffd185}
+#prepare p{margin:10px 0}
+#retryAssets{border:0;border-radius:32px;background:#bc3936;color:#fff;padding:10px 30px}
+</style></head>
+<body>
+<div class="sky" aria-hidden="true"></div>
+<div id="prepare" role="status">
+  <span aria-hidden="true">✦</span>
+  <p id="loadText">正在打开圣诞体验邀请函…</p>
+  <button type="button" id="retryAssets" hidden>重新加载</button>
+</div>
+<main id="app" class="shell" data-page="home">
+  <header><img class="brandMark" data-art="shared-mark.svg" alt="Nira">
+    <button type="button" id="back" hidden>‹&nbsp; 返回</button>
+    <div class="date" id="when"><i>✦</i> 12.25 <span>00:00 开信</span></div>
+    <button type="button" id="inbox"><img alt="" id="letterIcon" data-art="shared-snow.webp"><span id="count">来信 0</span></button>
+    <span class="role" hidden id="role">圣诞邮局</span>
+  </header>
+  <section class="stage" id="stage">
+    <div class="headline">
+      <h1 id="title">圣诞树礼物<span><em>&amp;</em>来自朋友的信封</span></h1>
+      <h1 id="friendTitle" hidden>为朋友挂一份礼物</h1>
+      <div id="friendTreeName" hidden></div>
+      <h1 id="sentTitle" hidden>礼物挂好啦！</h1>
+    </div>
+    <div class="scene">
+      <button id="rankEntry" data-go="ranking" type="button"><img alt="" data-art="shared-trophy.svg"><span>排行榜</span></button>
+      <div class="tree">
+        <img alt="一棵闪着灯光的字符圣诞树" id="tree" class="tree-art" data-art="shared-tree.png">
+        <div id="baubles"></div>
+        <div class="floor"></div>
+        <img alt="" class="prop parcel" id="parcel" data-art="shared-box.png">
+        <img alt="" class="prop envelope" id="envelope">
+      </div>
+    </div>
+    <button id="editTreeName" type="button" aria-haspopup="dialog">
+      <span id="treeNameLabel">给树起名</span>
+      <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m3 13 10-10q1-1 2 0l2 2q1 1 0 2L7 17l-5 1zM11 5l4 4"/></svg>
+    </button>
+  </section>
+  <section class="paper" id="home">
+    <h2>选一颗自己的树</h2>
+    <div class="colors" id="colors" role="group" aria-label="选择圣诞树配色"></div>
+    <button class="primary" id="invite" type="button">邀请朋友为我选配挂件 <span aria-hidden="true">↗</span></button>
+    <p class="note" id="reminder">平安夜当晚 12 点，就能拆开 ta 的信啦！</p>
+  </section>
+  <section class="paper" hidden id="visit">
+    <div id="tabs" class="tabs" role="group" aria-label="挂件主题"></div>
+    <div id="giftGrid" class="items" role="group" aria-label="选择一件礼物"></div>
+    <button type="button" class="primary" id="write">写一封信给 ta <span aria-hidden="true">→</span></button>
+  </section>
+  <section class="paper" hidden id="sent">
+    <h2>信也悄悄藏好了</h2>
+    <p class="note" id="receipt"></p>
+    <button class="primary" id="returnHome" type="button">回到我的树</button>
+    <button type="button" id="sentReserve" class="text-link">预约体验 Nira ↗</button>
+  </section>
+  <section hidden id="compose">
+    <h1>写一封圣诞信</h1>
+    <div class="paper" id="writeForm">
+      <div class="attach"><img alt="" id="chosenGift"><span id="giftLabel"></span></div>
+      <div class="entry">
+        <label for="message">给你的一句话</label><span id="counter">0 / 160</span>
+      </div>
+      <textarea id="message" required maxlength="160" placeholder="明年也一起散步吧！" rows="4"></textarea>
+      <label class="sender" for="sender">署名<input id="sender" maxlength="12" autocomplete="off" placeholder="朋友熟悉的名字" required></label>
+      <h3>选个信封</h3>
+      <div class="items letters" id="mailGrid" role="group" aria-label="信封样式"></div>
+      <button class="primary" id="send" type="button">挂上礼物，封好信</button>
+      <p class="note">署名仅树主可见，正文于北京时间 12 月 25 日 00:00 开放给树主。请勿填写联系方式。</p>
+    </div>
+  </section>
+  <button type="button" id="ownerHint" class="foot">用收信码找回我的树</button>
+</main><section id="ranking" hidden aria-labelledby="rankTitle">
+  <header><img class="brandMark" data-art="shared-mark.svg" alt="Nira"><button type="button" data-go="tree">‹ 返回我的树</button></header>
+  <h1 id="rankTitle">圣诞树排行榜</h1>
+  <div class="rank-caption"><span id="rankStatus" aria-live="polite"></span><button id="rankRules" aria-expanded="false" aria-controls="rulesText">榜单规则</button></div>
+  <p id="rulesText" hidden>每收到一件挂件记 1 件，同分并列。展示前 10 棵树，同分时先种下的树优先展示。只公开节日代号和树的配色，来信和署名仅树主可见。</p>
+  <div id="podium"></div>
+  <section class="paper" id="results">
+    <div id="scoreRows"></div>
+    <button id="showAll" type="button" hidden>查看前 10 名 ﹀</button>
+    <div id="myScore"></div>
+    <button class="primary" id="rankInvite" type="button">邀请朋友为我选配挂件 <span>↗</span></button>
+  </section>
+  <div class="rank-actions"><button type="button" id="rankRefresh">刷新榜单</button></div>
+</section>
+<section id="niraSites" hidden><div class="brandbar"><img class="brandMark" data-art="shared-mark.svg" alt="Nira"><button id="siteShare" type="button"><img data-art="shared-snow.webp" alt="">分享预约海报 ↗</button></div><section id="reserve" class="ns-section" aria-labelledby="ns-reserve-title" hidden>
+  <div class="ns-hero">
+    <div><p class="ns-overline">圣诞体验邀请函</p><h1 id="ns-reserve-title">预约成为<br>Nira 首批体验用户</h1></div>
+    <img class="ns-charm" data-art="shared-star.png" alt="戴圣诞帽的 Nira">
+  </div>
+  <div class="ns-paper">
+    <h2>预约体验 Nira</h2>
+<p class="ns-sub">点击下方按钮填写手机号和微信号。通过好友专属链接进入，邀请码会自动填入。</p>
+<a class="ns-primary" href="https://nira.social/shenzhen-colorrun#reserve" id="openBooking" rel="noreferrer">立即预约体验 <span>↗</span></a>
+<a class="ns-link reward-lookup" target="_blank" rel="noopener noreferrer" href="https://nira.social/shenzhen-colorrun/rewards">查询邀请奖励 ↗</a>
+</div>
+  <button class="ns-tree" data-go="tree" type="button"><img data-art="shared-stocking.png" alt=""><span><b>圣诞树礼物</b><small>邀请朋友挂礼物，零点拆信</small></span><i>↗</i></button>
+  <button class="ns-ribbon" data-go="rewards" type="button"><span>成为 Nira 推荐官</span><b>邀请奖励 ↗</b></button>
+  <details class="ns-details"><summary>Nira 是什么？</summary><p>Nira 是你的个人社交助理。告诉它你想认识什么样的朋友、对象、工作伙伴或兴趣搭子。Nira 会模拟千次相遇，帮你找到合拍的人。</p><p>每周三，Nira 揭晓本周唯一一次匹配。双方都愿意见面时，Nira 会帮你们定下时间和地点。</p></details>
+</section>
+
+<section id="events" class="ns-section" aria-labelledby="ns-events-title" hidden>
+  <div class="ns-hero"><div><p class="ns-overline">Nira 上线活动</p><h1 id="ns-events-title">上线抽奖礼</h1><p class="ns-lead">预约体验，有机会抽中一份上线礼物。</p></div><img class="ns-charm" data-art="shared-box.png" alt="圣诞礼盒里的 Nira"></div>
+  <div class="ns-paper ns-prizes">
+    <h2>上线奖池</h2>
+    <div class="ns-gifts">
+      <article><img data-art="shared-airpods.png" alt="AirPods Pro 无线耳机"><h3>AirPods Pro</h3><p><b>1</b> 份</p></article>
+      <article><img data-art="shared-blindBox.png" alt="彩色 Nira 活动盲盒"><h3>Nira 活动盲盒</h3><p><b>15</b> 份</p></article>
+      <article class="ns-money"><img data-art="shared-cashBag.svg" alt=""><h3>现金红包<small>单份最高 500 元</small></h3><p><b>80</b> 份</p></article>
+    </div>
+    <button class="ns-primary" type="button" data-go="reserve">去预约体验 <span>→</span></button>
+  </div>
+  <div class="ns-story"><img data-art="shared-cocoa.webp" alt=""><div><b>一杯咖啡，送给新朋友</b>12 月 1 日至 31 日，受邀首次预约可得 5 元咖啡券。</div></div>
+  <button class="ns-tree" data-go="tree" type="button"><img data-art="shared-stocking.png" alt=""><span><b>布置你的圣诞树</b><small>邀请朋友挂礼物，平安夜拆信</small></span><i>↗</i></button>
+  <details class="ns-details"><summary>Nira 怎么玩？</summary><p><b>让 Nira 认识你。</b>聊聊你的爱好和想认识的人。</p><p><b>每周一次匹配。</b>每周三揭晓本周唯一一次匹配。</p><p><b>约个时间见面。</b>双方都愿意时，一起定下时间和地点。</p></details>
+</section>
+
+<section id="rewards" class="ns-section" aria-labelledby="ns-rewards-title" hidden>
+  <div class="ns-hero"><div><p class="ns-overline">Nira 推荐激励</p><h1 id="ns-rewards-title">成为 Nira<br>推荐官</h1></div><img class="ns-charm" data-art="shared-stocking.png" alt="圣诞袜里的 Nira"></div>
+  <div class="ns-paper ns-rewardcard">
+    <h2>邀请好友预约</h2><p class="ns-sub">朋友预约成功后，按邀请人数领取奖励。</p>
+    <dl class="ns-rewardlist">
+      <div><dt>邀请 <b>2</b> 人</dt><dd><strong>10</strong> 元<small>现金奖励</small></dd></div>
+      <div><dt>邀请 <b>10</b> 人</dt><dd><strong>66</strong> 元<small>累计现金奖励</small></dd></div>
+      <div><dt>邀请 <b>20</b> 人</dt><dd><em>最高</em> <strong>266</strong> 元<small>首次线下消费补贴</small></dd></div>
+    </dl>
+    <button class="ns-primary" type="button" data-go="reserve">去预约体验 <span>→</span></button>
+    <a class="ns-link reward-lookup" target="_blank" rel="noopener noreferrer" href="https://nira.social/shenzhen-colorrun/rewards">查询邀请进度与奖励 ↗</a>
+  </div>
+  <button class="ns-tree" data-go="tree" type="button"><img data-art="shared-star.png" alt=""><span><b>和朋友一起装饰圣诞树</b><small>把今年的回忆藏进一封信里</small></span><i>↗</i></button>
+</section>
+</section><nav id="menu" aria-label="Nira 活动导航"><button type="button" data-go="tree"><img data-art="shared-tree.png" alt="">圣诞树</button>
+    <button type="button" data-go="reserve"><img data-art="shared-mascot.png" alt="">预约体验</button>
+    <button type="button" data-go="events"><img data-art="shared-box.png" alt="">上线活动</button>
+    <button type="button" data-go="rewards"><img data-art="shared-bell.webp" alt="">推荐激励</button></nav>
+<dialog id="receiptDialog" aria-labelledby="ticketHeading">
+ <div class="dialog-head"><h2 id="ticketHeading">找回我的圣诞树</h2><button id="ticketCancel" type="button" aria-label="关闭">×</button></div>
+ <div id="showTicket" hidden>
+  <div class="ticketBody">
+    <img data-art="shared-snow.webp" alt="">
+    <strong>12 月 25 日 00:00 · 北京时间</strong>
+    <p>回到 nira.social/p/christmas-2026<br>点「用收信码找回我的树」</p>
+    <code id="ticketCode"></code>
+  </div>
+  <p id="ticketInfo" class="note"></p>
+  <button type="button" id="ticketCopy" class="secondary">复制收信码</button>
+  <button type="button" id="confirmCode" class="primary">已保存，生成邀请海报</button>
+ </div>
+ <div id="restoreTicket" hidden>
+  <label for="restoreCode">输入种树时保存的 20 位私密收信码</label>
+  <input id="restoreCode" type="text" autocomplete="off" inputmode="text" autocorrect="off" autocapitalize="characters" spellcheck="false" maxlength="32" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX">
+  <p id="ticketError" role="alert"></p>
+  <button type="button" id="restoreButton" class="primary">回到我的树</button>
+  <p class="note">邀请链接只能用来挂礼物。请保管好收信码，丢失后无法补发。</p>
+ </div>
+</dialog>
+
+<dialog id="nameDialog" aria-labelledby="nameHeading">
+  <div id="nameForm">
+    <div class="dialog-head"><h2 id="nameHeading">给圣诞树起个名字</h2><button type="button" id="nameCancel" aria-label="关闭">×</button></div>
+    <div class="name-field">
+      <input type="text" enterkeyhint="done" aria-label="树名" aria-describedby="nameHelp nameError" id="treeNameInput" placeholder="比如，猫猫的平安夜" autocomplete="off" spellcheck="false">
+      <button type="button" id="nameClear" aria-label="清空名字">×</button>
+      <span id="nameCount">0 / 12</span>
+    </div>
+    <div id="inspiration"><button type="button">猫猫的平安夜</button><button type="button">薄荷小屋</button><button type="button">雪落有信</button></div>
+    <p id="nameError" role="alert"></p>
+    <button class="primary" id="nameSave" type="button">保存树名</button>
+    <p id="nameHelp" class="note">海报和扫码页显示树名，排行榜保持匿名。</p>
+  </div>
+</dialog>
+<dialog id="sheet" aria-labelledby="sheetTitle">
+  <div class="dialog-head">
+    <h2 id="sheetTitle"></h2>
+    <button id="close" type="button" aria-label="关闭">×</button>
+  </div>
+  <div hidden id="sitePreview">
+    <img hidden id="reserveTemplate" data-art="reservation-template.jpg" alt="">
+    <img id="sitePoster" alt="Nira 预约体验海报" hidden>
+    <p class="note" id="reserveStatus" role="status"></p>
+    <div id="posterLookup"><label for="posterCode">已预约？填入官方邀请码生成个人海报</label>
+<input type="text" id="posterCode" maxlength="32" autocomplete="off" placeholder="你的邀请码" autocapitalize="characters">
+<button type="button" id="lookup">生成海报</button>
+<button type="button" id="genericPoster">使用通用海报</button></div>    <div class="actions">
+      <a id="saveSite" class="secondary" download="Nira圣诞预约海报.png" hidden>保存预约海报</a>
+      <a id="goSite" href="https://nira.social/shenzhen-colorrun#reserve" class="primary" rel="noreferrer">打开预约页 ↗</a>
+    </div>
+  </div>
+  <div id="shareContent" hidden>
+
+    <p id="loading" role="status">正在准备邀请海报…</p>
+    <img id="poster" alt="带二维码的圣诞树邀请海报" hidden>
+    <p id="posterHint" class="note">扫码为我挂上礼物，写封圣诞信。</p>
+    <div class="actions">
+      <a class="secondary" id="download" download="圣诞树邀请海报.png">保存海报</a>
+      <button class="secondary" type="button" id="copy">复制邀请链接</button>
+    </div>
+    <textarea id="copyText" readonly aria-label="邀请内容" hidden></textarea>
+    <p id="ownerHelp" class="note">只分享海报或邀请链接。请把私密收信码留给自己。</p>
+  </div>
+  <div hidden id="mailContent">
+    <div id="mailList"></div>
+    <p id="mailNote" class="note"></p>
+    <button type="button" class="primary" id="mailButton"></button>
+  </div>
+  <div hidden id="openContent">
+    <img id="closedMail" alt="">
+    <p class="hand" id="readWish" hidden></p>
+    <div class="signed" id="from"></div>
+    <p id="unlockInfo" class="note"></p>
+    <button id="openLetter" class="primary" type="button"></button>
+    <button class="text-link" id="listAgain" type="button">返回来信</button>
+  </div>
+</dialog>
+<div id="notice" role="status" hidden></div>
+<script src="https://eonpaper123.github.io/nira-pages/christmas-2026/gifts-1.js"></script>
+<script src="https://eonpaper123.github.io/nira-pages/christmas-2026/gifts-2.js"></script>
+<script src="https://eonpaper123.github.io/nira-pages/christmas-2026/gifts-3.js"></script>
+<script src="https://eonpaper123.github.io/nira-pages/christmas-2026/gifts-4.js"></script>
+<script src="https://eonpaper123.github.io/nira-pages/christmas-2026/gifts-5.js"></script>
+<script src="https://eonpaper123.github.io/nira-pages/christmas-2026/gifts-6.js"></script>
+<script src="https://eonpaper123.github.io/nira-pages/christmas-2026/gifts-7.js"></script>
+<script>
+(()=>{
+  const label=document.getElementById('loadText');
+  const button=document.getElementById('retryAssets');
+  const packs=["reservation-template.jpg","shared-blindBox.png","classic-orbit-open.webp","nira-orbit-open.webp","shared-cocoa.webp","pink-mooncat.webp","pink-cane.webp"];
+  // The Nira parent opens the official form and passes the invitation code.
+  if (!location.hash && !new URLSearchParams(location.search).has('tree')) location.replace('#reserve');
+  function setupBooking(){
+    const original=window.Reservation;
+    window.Reservation=Object.freeze({...original,url(value){
+      const url=new URL('https://nira.social/p/christmas-reserve');
+      const code=original.code(value);
+      if(code) url.searchParams.set('invite_code',code);
+      return url.href;
+    }});
+    if (window.parent===window) {
+      const booking=new URL('https://nira.social/shenzhen-colorrun#reserve');
+      const code=new URLSearchParams(location.search).get('invite_code');
+      if (/^(?:[a-zA-Z0-9]{6}|[a-fA-F0-9]{32})$/.test(code||'')) booking.searchParams.set('invite_code',code);
+      for (const id of ['openBooking','goSite','sentReserve']) {
+        document.getElementById(id).onclick=event=>{
+          event.preventDefault();
+          location.assign(booking.href);
+        };
+      }
+    }
+  }
+  const ready=name=>name==='winter.css' ? Array.from(document.styleSheets).some(s=>s.href && new URL(s.href).pathname.endsWith('/winter.css')) : name==='winter.js' ? !document.getElementById('prepare') : !!(window.niraArt && window.niraArt[packs[Number(name[6])-1]]);
+  const attach=(name,attempt)=>new Promise((resolve,reject)=>{
+    const css=name.endsWith('.css');
+    const el=document.createElement(css?'link':'script');
+    const url='https://eonpaper123.github.io/nira-pages/christmas-2026/'+name+(attempt?'?retry='+attempt:'');
+    if(css){el.rel='stylesheet';el.href=url;}else{el.src=url;}
+    el.onload=resolve;
+    el.onerror=()=>{el.remove();reject(new Error('resource unavailable'));};
+    document.head.appendChild(el);
+  });
+  async function load(name){
+    if(ready(name))return;
+    for(let i=0;i<4;i++){
+      if(i>0){
+        label.textContent='网络有点慢，正在重新加载…';
+        await new Promise(done=>setTimeout(done,550*i));
+      }
+      try{await attach(name,i);}catch{continue;}
+      if(ready(name))return;
+      if(name==='winter.js')break;
+    }
+    throw new Error('incomplete');
+  }
+  button.onclick=()=>location.reload();
+  Promise.all(['winter.css',...packs.map((_,i)=>'gifts-'+(i+1)+'.js')].map(load))
+    .then(()=>load('winter.js')).then(setupBooking)
+    .catch(()=>{
+      label.textContent='邀请函还没加载完整，请检查网络后重试。';
+      button.hidden=false;
+    });
+})();
+</script>
+</body>
+</html>
