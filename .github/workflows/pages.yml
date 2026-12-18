@@ -1,0 +1,81 @@
+name: Publish Nira Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '13,43 * * * *'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: nira-pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      VERSION_URL: https://eonpaper123.github.io/nira-pages/pages-version.txt
+    steps:
+      - name: Get current main even on a retry
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Check the published revision
+        id: revision
+        shell: bash
+        run: |
+          revision=$(git rev-parse HEAD)
+          echo "Publishing candidate $revision"
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            live=$(curl -fsS --max-time 15 --retry 2 "$VERSION_URL?check=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" || true)
+            if [[ "$live" == "$revision" ]]; then
+              echo "Already published"
+              exit 0
+            fi
+          fi
+          test -d docs && test ! -L docs
+          if [[ -n "$(find docs -type l -print -quit)" ]]; then
+            echo "::error::Remove symbolic links from docs before publishing."
+            exit 1
+          fi
+          test -s docs/404.html
+          printf '%s\n' "$revision" > docs/pages-version.txt
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+
+      - name: Package public files only
+        if: steps.revision.outputs.publish == 'true'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: docs
+
+      - name: Publish to GitHub Pages
+        id: deploy
+        if: steps.revision.outputs.publish == 'true'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+      - name: Confirm the live revision
+        if: steps.revision.outputs.publish == 'true'
+        shell: bash
+        run: |
+          for attempt in {1..12}; do
+            if curl -fsS --max-time 10 "$VERSION_URL?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$attempt" | cmp -s - docs/pages-version.txt; then
+              echo "Verified $(git rev-parse HEAD) on GitHub Pages" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Published revision does not match main. Check the Pages deployment."
+          exit 1
