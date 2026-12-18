@@ -2,14 +2,14 @@
 <html lang="zh-CN" data-theme="classic">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JhPHFt798ZwbLoOaYzsY1x8Kip7sT1XvKDDJrQJmj+k=' https://eonpaper123.github.io/nira-pages/christmas-2026/; style-src 'unsafe-inline' https://eonpaper123.github.io/nira-pages/christmas-2026/; img-src https://eonpaper123.github.io/nira-pages/christmas-2026/ data:; connect-src https://zzdkszurzpccnvgsejwd.supabase.co/functions/v1/christmas-2026/; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3fL+TQx3yrqLeN8emDCGrJz+J+EX9QUUFXgM8yofFjQ=' https://eonpaper123.github.io/nira-pages/christmas-2026/; style-src 'unsafe-inline' https://eonpaper123.github.io/nira-pages/christmas-2026/; img-src https://eonpaper123.github.io/nira-pages/christmas-2026/ data:; connect-src https://zzdkszurzpccnvgsejwd.supabase.co/functions/v1/christmas-2026/; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#08241f">
 <meta name="referrer" content="no-referrer">
 <title>圣诞体验邀请函 · 预约 Nira</title>
 <meta name="description" content="预约成为 Nira 首批体验用户，分享邀请海报并查询奖励。">
 <link rel="stylesheet" href="https://eonpaper123.github.io/nira-pages/christmas-2026/winter.css">
-<link rel="preload" as="script" href="https://eonpaper123.github.io/nira-pages/christmas-2026/winter.js">
+<link rel="preload" as="script" href="https://eonpaper123.github.io/nira-pages/christmas-2026/winter.js?v=tree2027-0">
 
 <meta property="og:title" content="圣诞体验邀请函 · 预约 Nira">
 <meta property="og:description" content="预约成为 Nira 首批体验用户，邀请朋友一起参加圣诞活动。">
@@ -58,7 +58,7 @@
     </button>
   </section>
   <section class="paper" id="home">
-    <h2>选一颗自己的树</h2>
+    <h2>选一棵自己的树</h2>
     <div class="colors" id="colors" role="group" aria-label="选择圣诞树配色"></div>
     <button class="primary" id="invite" type="button">邀请朋友为我选配挂件 <span aria-hidden="true">↗</span></button>
     <p class="note" id="reminder">平安夜当晚 12 点，就能拆开 ta 的信啦！</p>
@@ -160,7 +160,7 @@
   <div class="ticketBody">
     <img data-art="shared-snow.webp" alt="">
     <strong>12 月 25 日 00:00 · 北京时间</strong>
-    <p>回到 nira.social/p/christmas-2026<br>点「用收信码找回我的树」</p>
+    <p>回到 nira.social/christmas-2027<br>点「用收信码找回我的树」</p>
     <code id="ticketCode"></code>
   </div>
   <p id="ticketInfo" class="note"></p>
@@ -172,7 +172,7 @@
   <input id="restoreCode" type="text" autocomplete="off" inputmode="text" autocorrect="off" autocapitalize="characters" spellcheck="false" maxlength="32" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX">
   <p id="ticketError" role="alert"></p>
   <button type="button" id="restoreButton" class="primary">回到我的树</button>
-  <p class="note">邀请链接只能用来挂礼物。请保管好收信码，丢失后无法补发。</p>
+  <p class="note">来给朋友挂礼物？请直接扫朋友的邀请海报，无需收信码。收信码只供树主找回信件，丢失后无法补发。</p>
  </div>
 </dialog>
 
@@ -217,7 +217,7 @@
       <button class="secondary" type="button" id="copy">复制邀请链接</button>
     </div>
     <textarea id="copyText" readonly aria-label="邀请内容" hidden></textarea>
-    <p id="ownerHelp" class="note">只分享海报或邀请链接。请把私密收信码留给自己。</p>
+    <p id="ownerHelp" class="note">把海报或链接发给朋友，扫码就能挂礼物。收信码只留给自己。</p>
   </div>
   <div hidden id="mailContent">
     <div id="mailList"></div>
@@ -272,7 +272,7 @@
   const attach=(name,attempt)=>new Promise((resolve,reject)=>{
     const css=name.endsWith('.css');
     const el=document.createElement(css?'link':'script');
-    const url='https://eonpaper123.github.io/nira-pages/christmas-2026/'+name+(attempt?'?retry='+attempt:'');
+    const url='https://eonpaper123.github.io/nira-pages/christmas-2026/'+name+(name==='winter.js'?'?v=tree2027-'+attempt:(attempt?'?retry='+attempt:''));
     if(css){el.rel='stylesheet';el.href=url;}else{el.src=url;}
     el.onload=resolve;
     el.onerror=()=>{el.remove();reject(new Error('resource unavailable'));};
