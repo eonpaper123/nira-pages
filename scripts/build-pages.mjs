@@ -6,7 +6,11 @@ import assert from "node:assert/strict";
 
 const root=fileURLToPath(new URL("../", import.meta.url));
 process.chdir(root);
-const targets=["dist/site","dist/legacy","dist/christmas"];
+// Old printed QR redirects have already been published and do not participate
+// in a normal release. Regenerate them only for an explicit compatibility build.
+const legacy=process.argv.includes("--legacy");
+const targets=["dist/site","dist/christmas"];
+if (legacy) targets.push("dist/legacy");
 for (const dir of targets) {
   rmSync(dir,{recursive:true,force:true});
   mkdirSync(dir,{recursive:true});
@@ -48,8 +52,10 @@ for (const slug of slugs) {
     copyFileSync(resolve("dist/christmas",slug==="christmas-2026"?"tree.html":"reserve.html"),dst+"/index.html");
   else cpSync(src,dst,{recursive:true,filter:path=>!path.endsWith("/.DS_Store")});
   assert.ok(readFileSync(dst+"/index.html","utf8").trim(),slug+" has no index.html");
-  mkdirSync("dist/legacy/"+slug,{recursive:true});
-  writeFileSync("dist/legacy/"+slug+"/index.html",legacyRedirect(slug));
+  if (legacy) {
+    mkdirSync("dist/legacy/"+slug,{recursive:true});
+    writeFileSync("dist/legacy/"+slug+"/index.html",legacyRedirect(slug));
+  }
 }
-copyFileSync("docs/404.html","dist/legacy/404.html");
+if (legacy) copyFileSync("docs/404.html","dist/legacy/404.html");
 console.log("Built Nira pages:",slugs.join(", "));

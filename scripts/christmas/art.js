@@ -67,9 +67,10 @@ function watchArtwork(expected) {
     const timeout = setTimeout(() => controller.abort(),45000);
     try {
       const result = await fetch(location.origin + location.pathname, {
-        credentials:'omit', cache:'reload', redirect:'error', signal:controller.signal
+        credentials:'omit', cache:'reload', redirect:'follow', signal:controller.signal
       });
-      if (!result.ok) throw new Error();
+      // A failed release read may redirect to the emergency copy on the same site.
+      if (!result.ok || new URL(result.url).origin !== location.origin) throw new Error();
       const chunks = (await result.text()).split('<scr' + 'ipt type="application/json">').slice(1);
       for (const chunk of chunks) {
         const entries = JSON.parse(chunk.split('<',1)[0]);
