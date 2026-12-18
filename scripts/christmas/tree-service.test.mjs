@@ -114,7 +114,7 @@ function invitationPage() {
   window.parent = {postMessage:(...args)=>messages.push(args)};
   poster.naturalWidth = 1080;
   const navigator = {userAgent:"MicroMessenger",maxTouchPoints:5};
-  vm.runInNewContext(source+"\ninstallReturnInvite(poster,()=>true);",
+  const hostGesture = vm.runInNewContext(source+"\ninstallReturnInvite(poster,()=>true);",
     {window, document, navigator, poster, Date:{now:()=>now}});
   function emit(target,type,props={}) {
     const event = Object.assign(new Event(type,{cancelable:true}),props);
@@ -123,7 +123,7 @@ function invitationPage() {
   }
   const visibility = hidden => {document.hidden=hidden;emit(document,"visibilitychange")};
   return {
-    elements, messages, count:()=>count, delay:ms=>{now+=ms},
+    elements, messages, hostGesture, count:()=>count, delay:ms=>{now+=ms},
     hold(ms=550,end="touchend") {
       emit(document,"touchstart",{touches:[{clientX:4,clientY:6}]});
       now+=ms;
@@ -168,4 +168,17 @@ test("a momentary focus change does not count as leaving for the WeChat picker",
   assert.equal(p.count(),0);
   p.hold();p.windowEvent("blur");p.delay(2500);p.windowEvent("focus");
   assert.equal(p.count(),1);
+});
+
+test("the host document can surface the public image without losing the return invitation",()=>{
+  const p=invitationPage();
+  const signal=p.hostGesture;
+  signal("down");p.delay(80);signal("up");signal("away");signal("back");
+  signal("down");p.delay(550);signal("reset");signal("up");signal("away");signal("back");
+  assert.equal(p.count(),0);
+  signal("down");p.delay(550);signal("menu");signal("cancel");signal("away");
+  assert.equal(p.count(),0);
+  signal("back");p.cycle();signal("pageshow");
+  assert.equal(p.count(),1);
+  assert.deepEqual(p.messages,[]);
 });

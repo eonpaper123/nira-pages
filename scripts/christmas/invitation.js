@@ -5,9 +5,14 @@ function installTreeInvitation({service, publish, openSheet, showReceipt, treeNa
   const poster = byId("poster"), hint = byId("posterHint"), download = byId("download");
   const loading = byId("loading"), retry = byId("retryPoster");
   const copy = byId("copy"), text = byId("copyText"), owner = byId("ownerHelp");
+  const handlePress = installReturnInvite(poster, () =>
+    sheet.open && !content.hidden && !byId("receiptDialog").open && service.owned);
+  let detachPoster;
   let generation = 0, publishing = 0;
 
   function clear() {
+    detachPoster?.();
+    detachPoster = null;
     poster.hidden = hint.hidden = download.hidden = retry.hidden = true;
     poster.removeAttribute("src");
     download.removeAttribute("href");
@@ -51,6 +56,9 @@ function installTreeInvitation({service, publish, openSheet, showReceipt, treeNa
         /MicroMessenger/i.test(navigator.userAgent) ? "长按图片，选择「发送给朋友」" : "长按图片，分享给朋友";
       loading.hidden = true;
       download.hidden = poster.hidden = hint.hidden = false;
+      if (/MicroMessenger/i.test(navigator.userAgent) && window !== window.parent) {
+        detachPoster = presentWechatPoster(poster, sheet, handlePress);
+      }
     } catch (error) {
       if (!current()) return;
       loading.textContent = text.value ? "海报暂时没生成，可以先复制邀请链接。" :
@@ -63,13 +71,59 @@ function installTreeInvitation({service, publish, openSheet, showReceipt, treeNa
     if (service.owned) showReceipt();
   };
   retry.onclick = invite;
-  installReturnInvite(poster, () => sheet.open && !content.hidden && !byId("receiptDialog").open && service.owned);
   sheet.addEventListener("close", () => {
     if (sheet.open) return;
     ++generation;
     clear();
   });
   return invite;
+}
+
+// In iOS WeChat a long press inside an iframe can open the iOS image menu.
+// Present exactly the same public image on the host page, aligned with the
+// original. The fallback in this frame stays usable on older hosts.
+function presentWechatPoster(poster, sheet, handlePress) {
+  if (typeof MessageChannel !== "function") return;
+  const {port1,port2} = new MessageChannel();
+  const dialogs = Array.from(document.querySelectorAll("dialog"));
+  function rect() {
+    if (poster.hidden || !sheet.open || dialogs.some(d=>d !== sheet && d.open)) return null;
+    const {left,top,width,height} = poster.getBoundingClientRect();
+    if (!width || !height) return null;
+    return [left,top,width,height];
+  }
+  function align() {
+    port1.postMessage(rect());
+  }
+  port1.onmessage = ({data}) => {
+    if (data === "layout") align();
+    else handlePress(data);
+  };
+  try {
+    window.parent.postMessage({kind:"nira:tree-png",png:poster.src,rect:rect()},
+      "https://nira.social",[port2]);
+  } catch {
+    port1.close();
+    return;
+  }
+  const view = new MutationObserver(align);
+  for (const dialog of dialogs) view.observe(dialog,{attributes:true,attributeFilter:["open"]});
+  view.observe(poster,{attributes:true,attributeFilter:["hidden"]});
+  const size = typeof ResizeObserver === "function" ? new ResizeObserver(align) : null;
+  size?.observe(sheet);
+  size?.observe(poster);
+  sheet.addEventListener("scroll",align,{passive:true});
+  window.addEventListener("resize",align);
+  window.visualViewport?.addEventListener("resize",align);
+  return () => {
+    view.disconnect();
+    size?.disconnect();
+    sheet.removeEventListener("scroll",align);
+    window.removeEventListener("resize",align);
+    window.visualViewport?.removeEventListener("resize",align);
+    port1.postMessage("close");
+    port1.close();
+  };
 }
 
 // We can observe a hold and an actual trip away from this document, not
@@ -135,23 +189,39 @@ function installReturnInvite(poster, isOwnerSheet) {
   window.addEventListener("pageshow",resume);
   // Some embedded pickers switch only the focused view. Ignore momentary
   // focus changes, and prefer visibility/page events whenever available.
+  function blur() {
+    if (leftAt || !ready()) return;
+    finish();
+    if (Date.now() < armedUntil) blurredAt = Date.now();
+  }
+  function focus() {
+    if (!blurredAt || document.hidden) return;
+    if (Date.now() - blurredAt >= 1500) leftAt = blurredAt;
+    armedUntil = blurredAt = 0;
+    resume();
+  }
   if (wechat) {
-    window.addEventListener("blur", () => {
-      if (leftAt || !ready()) return;
-      finish();
-      if (Date.now() < armedUntil) blurredAt = Date.now();
-    });
-    window.addEventListener("focus", () => {
-      if (!blurredAt || document.hidden) return;
-      if (Date.now() - blurredAt >= 1500) leftAt = blurredAt;
-      armedUntil = blurredAt = 0;
-      resume();
-    });
+    window.addEventListener("blur",blur);
+    window.addEventListener("focus",focus);
   }
   document.getElementById("betaDecline").onclick = () => prompt.close();
   document.getElementById("betaBook").onclick = () => {
     prompt.close();
     if (window.parent === window) document.getElementById("openBooking").click();
     else window.parent.postMessage("nira:reserve","https://nira.social");
+  };
+  return signal => {
+    if (!ready()) return;
+    switch (signal) {
+      case "down": reset(); press = {time:Date.now()}; break;
+      case "up": finish(); break;
+      case "cancel": finish({type:"pointercancel"}); break;
+      case "reset": reset(); break;
+      case "menu": armedUntil = Date.now() + leaveWindow; break;
+      case "away": case "pagehide": leave(); break;
+      case "back": case "pageshow": resume(); break;
+      case "blur": blur(); break;
+      case "focus": focus(); break;
+    }
   };
 }
