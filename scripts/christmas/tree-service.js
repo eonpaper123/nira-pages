@@ -66,7 +66,7 @@ window.TreeService = (() => {
   function remember(tree) {
     if (!tree?.owner || !publicId(tree.id) || (mine && mine.id !== tree.id))
       throw new Error("未能确认树主身份，请重试。");
-    mine = {id:tree.id,theme:tree.theme,name:tree.treeName};
+    mine = {id:tree.id,theme:tree.theme,name:tree.treeName ?? ""};
     return tree;
   }
   // A dismissed poster may still be creating its tree. Never allow a second

@@ -201,3 +201,36 @@ test('WeChat public poster fits the host and encodes only the invitation',async(
   assert.deepEqual([canvas.width,canvas.height],[1080,1560]);
   assert.deepEqual(calls,[url]);
 });
+
+test('cards use native image gestures without dead download anchors',t=>{
+  for(const page of [build(t),build(t,true)]){
+    const html=page.split('<script>')[0];
+    assert.doesNotMatch(html,/id="(?:saveCard|download)"|保存海报|保存卡片/);
+    assert.match(html,/<img id="ownerCard"/);
+    assert.match(html,/<img id="poster"/);
+    assert.match(html,/<button[^>]*id="shareImage"[^>]*hidden/);
+  }
+});
+
+test('public poster reuses work, invalidates visible changes, retries failures',async()=>{
+  const source=readFileSync(new URL('app.js',import.meta.url),'utf8');
+  let draws=0;
+  const context={theme:'nira',treeName:'',gifts:[],slots:[1,2],poster:async()=>++draws};
+  const render=runInNewContext(source.slice(source.indexOf('let prepared;'),source.indexOf('const shareTree='))+';publicPoster',context);
+  const pending=render('tree1');
+  assert.equal(pending,render('tree1'));
+  assert.equal(await pending,1);
+  context.treeName='树';
+  assert.equal(await render('tree1'),2);
+  context.theme='blue';
+  assert.equal(await render('tree1'),3);
+  context.gifts.push({gift:'box',message:'private'});
+  assert.equal(await render('tree1'),4);
+  context.gifts[0].message='private update';
+  assert.equal(await render('tree1'),4);
+  assert.equal(await render('tree2'),5);
+  context.poster=async()=>{throw Error('failed')};
+  await assert.rejects(render('tree3'));
+  context.poster=async()=>++draws;
+  assert.equal(await render('tree3'),6);
+});

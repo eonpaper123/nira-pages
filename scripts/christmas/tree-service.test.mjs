@@ -182,3 +182,18 @@ test("the host document can surface the public image without losing the return i
   assert.equal(p.count(),1);
   assert.deepEqual(p.messages,[]);
 });
+
+test("unnamed tree creation does not patch an empty server name",async()=>{
+  for (const treeName of [null,undefined,""]) {
+    const calls=[];
+    const api=service((path,opts)=>{
+      calls.push(opts.method+" "+path);
+      if(path==="mailbox")return ok({token:dummy(),code:"DEMA2T"});
+      return ok({...tree,treeName});
+    });
+    await api.publish("classic","");
+    assert.deepEqual(calls,["POST mailbox","POST post/trees"]);
+    await api.publish("classic","更新");
+    assert.equal(calls[2],"PATCH post/trees/"+tree.id);
+  }
+});

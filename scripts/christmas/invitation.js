@@ -3,6 +3,7 @@ function installTreeInvitation({service, publish, openSheet, showReceipt, treeNa
   const byId = id => document.getElementById(id);
   const sheet = byId("sheet"), content = byId("shareContent");
   const poster = byId("poster"), hint = byId("posterHint"), download = byId("download");
+  const share = byId("shareImage");
   const loading = byId("loading"), retry = byId("retryPoster");
   const copy = byId("copy"), text = byId("copyText"), owner = byId("ownerHelp");
   const handlePress = installReturnInvite(poster, () =>
@@ -13,9 +14,10 @@ function installTreeInvitation({service, publish, openSheet, showReceipt, treeNa
   function clear() {
     detachPoster?.();
     detachPoster = null;
-    poster.hidden = hint.hidden = download.hidden = retry.hidden = true;
+    poster.hidden = hint.hidden = retry.hidden = true;
+    if (share) { share.hidden = true; share.onclick = null; }
     poster.removeAttribute("src");
-    download.removeAttribute("href");
+    if (download) { download.hidden = true; download.removeAttribute("href"); }
     text.value = "";
     copy.hidden = text.hidden = owner.hidden = true;
     copy.textContent = "复制邀请链接";
@@ -48,14 +50,35 @@ function installTreeInvitation({service, publish, openSheet, showReceipt, treeNa
       // Keep an actual, uncovered image as the long-press target. A wrapping
       // download link or custom touch handler would take over the native menu.
       poster.src = png;
-      if (poster.decode) await poster.decode();
+      if (poster.decode && !poster.naturalWidth) await poster.decode();
       if (!current()) return;
-      download.href = png;
+      if (download) { download.href = png; download.hidden = false; }
       const touch = navigator.maxTouchPoints > 0 || matchMedia("(pointer: coarse)").matches;
       hint.textContent = !touch ? "右键复制图片，发给朋友" :
-        /MicroMessenger/i.test(navigator.userAgent) ? "长按图片，选择「发送给朋友」" : "长按图片，分享给朋友";
+        /MicroMessenger/i.test(navigator.userAgent) ? "长按海报，选择「发送给朋友」" : "长按图片，分享给朋友";
       loading.hidden = true;
-      download.hidden = poster.hidden = hint.hidden = false;
+      if (share && !service.preview && navigator.share && navigator.canShare &&
+          document.featurePolicy?.allowsFeature?.("web-share") !== false) {
+        try {
+          const raw = atob(png.slice(22)), data = new Uint8Array(raw.length);
+          for (let i = 0; i < raw.length; i++) data[i] = raw.charCodeAt(i);
+          const files = [new File([data],"圣诞树邀请.png",{type:"image/png"})];
+          if (navigator.canShare({files})) {
+            share.hidden = false;
+            share.onclick = async () => {
+              if (!current() || byId("receiptDialog").open) return;
+              try { await navigator.share({files}); }
+              catch (e) {
+                if (current() && e.name !== "AbortError") {
+                  share.hidden = true;
+                  hint.textContent = touch ? "请长按海报发送给朋友" : "请右键复制海报";
+                }
+              }
+            };
+          }
+        } catch { /* The native image menu remains available. */ }
+      }
+      poster.hidden = hint.hidden = false;
       if (/MicroMessenger/i.test(navigator.userAgent) && window !== window.parent) {
         detachPoster = presentWechatPoster(poster, sheet, handlePress);
       }
@@ -112,12 +135,14 @@ function presentWechatPoster(poster, sheet, handlePress) {
   const size = typeof ResizeObserver === "function" ? new ResizeObserver(align) : null;
   size?.observe(sheet);
   size?.observe(poster);
+  sheet.addEventListener("animationend",align);
   sheet.addEventListener("scroll",align,{passive:true});
   window.addEventListener("resize",align);
   window.visualViewport?.addEventListener("resize",align);
   return () => {
     view.disconnect();
     size?.disconnect();
+    sheet.removeEventListener("animationend",align);
     sheet.removeEventListener("scroll",align);
     window.removeEventListener("resize",align);
     window.visualViewport?.removeEventListener("resize",align);

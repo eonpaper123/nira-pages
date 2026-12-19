@@ -73,10 +73,10 @@ dialog{color:var(--ink);background:var(--sheet);border:none;width:min(100%,464px
 dialog::backdrop{background:#14222a45;backdrop-filter:blur(6px)}
 dialog>.between{margin-bottom:20px}
 h2{font-size:21px;letter-spacing:-.03em}
-#poster{display:block;width:auto;max-width:100%;height:auto;max-height:45vh;margin:auto;border-radius:18px}
+#poster{display:block;width:auto;max-width:100%;height:auto;max-height:min(50vh,570px);margin:auto;border-radius:10px}
 #ownerHelp{margin-bottom:0}
 #viewPrivateCode{margin:0;color:var(--ink);text-decoration:underline}
-#private{display:block;font-size:26px;letter-spacing:4px;text-align:center;overflow-wrap:anywhere;user-select:all}
+#private{display:block;font-size:26px;letter-spacing:4px;text-align:center;overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}
 .row{border-radius:0;padding:13px 0;border-bottom:1px solid var(--hairline);width:100%;min-height:55px}
 .row svg{width:38px;height:38px}
 .row span{flex:1;text-align:left}
@@ -104,6 +104,7 @@ h2{font-size:21px;letter-spacing:-.03em}
  #crown{animation:rock 5s ease-in-out infinite}
  .blink{animation:blink 5.4s infinite}
  dialog[open]{animation:up .43s cubic-bezier(.2,1.15,.35,1)}
+ #sheet[open],#receiptDialog[open]{animation-duration:.23s}
  dialog::backdrop{animation:fade .24s both}
 }
 @keyframes glint{0%,100%{scale:.45;opacity:.45}50%{scale:1.16;opacity:1}}
@@ -203,12 +204,19 @@ main[data-view=compose] #chosen{pointer-events:none}
 @keyframes hint{0%,100%{scale:.96}50%{scale:1.06}}
 
 #receiptDialog::backdrop{background:var(--mist);backdrop-filter:none}
-#ownerCard{display:block;width:100%;max-width:min(420px,58vh);height:auto;border-radius:21px;margin:16px auto 0;-webkit-touch-callout:default}
+#ownerCard{display:block;width:100%;max-width:min(420px,58vh);height:auto;border-radius:21px;margin:18px auto 0}
 #privateHint{color:var(--dim);font-size:15px;line-height:1.5}
 #manual{margin:14px auto;padding:10px;background:var(--mist);border-radius:16px}
 #saved,#restoreButton{margin-top:14px}
 #receiptDialog .note{margin:14px auto 18px}
-#receiptDialog .actions{flex-wrap:nowrap}
+#receiptDialog,#sheet{-webkit-user-select:none;user-select:none}
+#copyText,#code{-webkit-user-select:text;user-select:text}
+#ownerCard,#poster{outline:2px solid #4da993aa;outline-offset:2px;box-shadow:0 6px 20px #174a391c;-webkit-touch-callout:default}
+#receiptDialog #cardTip,#posterHint{color:var(--ink);font-weight:600;font-size:14px;margin:17px 0}
+#shareImage{min-height:46px;font-size:15px}
+#sheet .actions button{flex:1}
+#copyText{margin-top:10px}
+@media(max-height:670px){#poster{max-height:42vh}#sheet>.between{margin-bottom:12px}#sheet{padding-block:14px}#posterHint{margin:12px 0}}
 #receiptDialog .secondary{font-weight:600}
 #loadCard{min-height:58px}
 #code{letter-spacing:1px}

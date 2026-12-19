@@ -415,9 +415,10 @@ $('copyCode').onclick=async()=>{
 };
 $('copy').onclick=async()=>{
   try{await navigator.clipboard.writeText($('copyText').value);$('copy').textContent='已复制'}
-  catch{$('copyText').hidden=false;$('copyText').select()}
+  catch{$('copyText').hidden=false;$('copyText').select();$('copy').textContent='请长按下方链接复制'}
 };
 async function poster(url){
+  const title=treeName;
   const canvas=document.createElement('canvas');
   // Keep the exact PNG dimensions required by the WeChat host overlay.
   canvas.width=1080;canvas.height=1560;
@@ -438,10 +439,9 @@ async function poster(url){
     const [x,y]=(gifts.length>6?slots:openSlots)[i];
     art.querySelector('#decor').insertAdjacentHTML('beforeend',at(x,y,charm(g.gift,true),gifts.length>6 ? .47 : .66));
   });
-  await draw(art,108,215,864,960);
-  await draw(document.querySelector('#brand svg'),72,72,192,72);
+  await Promise.all([draw(art,108,215,864,960),draw(document.querySelector('#brand svg'),72,72,192,72)]);
   ctx.fillStyle='#161617';ctx.font='bold 62px system-ui';ctx.textAlign='center';
-  ctx.fillText(treeName||'我的圣诞树',540,236,950);
+  ctx.fillText(title||'我的圣诞树',540,236,950);
   ctx.textAlign='left';ctx.font='bold 54px system-ui';
   ctx.fillText('给你留了一根树枝',72,1270);
   ctx.font='39px system-ui';ctx.fillText('挂一件礼物，悄悄写封信吧。',72,1358);
@@ -457,9 +457,21 @@ async function poster(url){
   }
   return canvas.toDataURL('image/png');
 }
+// Only the current, public poster is reused. Any visible change invalidates it.
+let prepared;
+function publicPoster(url){
+  const key=JSON.stringify([url,theme,treeName,gifts.slice(-slots.length).map(g=>g.gift)]);
+  if(prepared?.key===key)return prepared.image;
+  const image=poster(url).catch(error=>{
+    if(prepared?.image===image)prepared=null;
+    throw error;
+  });
+  prepared={key,image};
+  return image;
+}
 const shareTree=installTreeInvitation({
-  service,publish:()=>service.owned&&!saving?Promise.resolve():persist(),openSheet:(_,title)=>{$('sheetTitle').textContent=title;$('sheet').showModal()},
-  showReceipt:receipt,treeName:()=>treeName,render:poster
+  service,publish:()=>saving?queue:service.owned?Promise.resolve():persist(),openSheet:(_,title)=>{$('sheetTitle').textContent=title;$('sheet').showModal()},
+  showReceipt:receipt,treeName:()=>treeName,render:publicPoster
 });
 // Keep the private card out of the poster, its host bridge and share text.
 async function invite(){
@@ -467,10 +479,29 @@ async function invite(){
   if(issuing||visiting)return;
   issuing=$('invite').disabled=$('ownerHint').disabled=true;
   try{
-    if(!service.owned)await persist();
-    if(service.owned&&!visiting){headings();receipt(true)}
+    if(!service.owned){
+      $('invite').textContent='正在创建你的树…';
+      const task=persist();
+      requestAnimationFrame(()=>{
+        if(issuing&&!blankCard)try{blankCard=cardBase()}catch{}
+      });
+      await task;
+    }
+    if(service.owned&&!visiting){
+      receipt(true);
+      setTimeout(()=>{
+        if(!service.owned||!$('receiptDialog').open||saving)return;
+        const job=publicPoster(service.invitation());
+        job.then(png=>{
+          if(prepared?.image!==job)return;
+          const img=prepared.decoded=new Image();
+          img.src=png;
+          return img.decode?.();
+        }).catch(()=>{});
+      },160);
+    }
   }catch(error){notify(error.message)}
-  finally{issuing=$('invite').disabled=$('ownerHint').disabled=false}
+  finally{issuing=$('invite').disabled=$('ownerHint').disabled=false;headings()}
 }
 $('saved').onclick=()=>{
   backedUp=true;headings();clearCard();$('receiptDialog').close();shareTree();
@@ -506,7 +537,6 @@ if(service.preview){
   $('copy').onclick=()=>demo.click();
   $('restore').querySelector('input').placeholder='预览时输入任意字符';
   $('betaBook').onclick=()=>$('betaInvite').close();
-  $('download').download='Nira-本地预览.png';
   new MutationObserver(()=>{$('copy').textContent='体验访客视角'}).observe($('copy'),{attributes:true,attributeFilter:['hidden']});
 }
 color(theme);drawChoices();go(visiting?'visit':'owner');hang();
