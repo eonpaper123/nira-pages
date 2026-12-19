@@ -72,6 +72,7 @@ function headings(){
 }
 function go(next){
   const old=view,from=center($('stageArt'));
+  if(old==='compose')stopWriting();
   view=next;main.dataset.view=next;
   for(const key of ['owner','visit','compose','sent'])$(key).hidden=key!==next;
   headings();
@@ -240,13 +241,70 @@ $('write').onclick=async()=>{
   ++revision;haptic();go('compose');bounce('comfort');
 };
 $('back').onclick=()=>{if(!sending)go('visit')};
+// The WeChat keyboard may pan the visual viewport without resizing the page.
+// Some embedded frames receive neither event, so reserve space on touch focus.
+function writingRoom(full,visible){
+  const measured=full-visible>70;
+  // Leave space for the floating iOS input toolbar even if only the
+  // keyboard itself is subtracted. Limit growth during intermediate resizes.
+  const available=measured?Math.min(visible-64,full*.5):Math.min(full*.46,full-420);
+  return Math.round(measured?Math.max(158,available):Math.max(214,available));
+}
+const viewport=window.visualViewport;
+let writing=false,fullHeight=0,layoutJob,blurJob;
+function fitLetter(){
+  layoutJob=0;
+  if(!writing||view!=='compose')return;
+  const height=viewport?.height||innerHeight;
+  const room=writingRoom(fullHeight,height);
+  main.style.setProperty('--room',room+'px');
+  document.documentElement.style.setProperty('--pan',(viewport?.offsetTop||0)+'px');
+  main.dataset.writing=room<254?'small':room<342?'inline':room<400?'compact':'normal';
+}
+function queueFit(){
+  if(writing&&!layoutJob)layoutJob=requestAnimationFrame(fitLetter);
+}
+function stopWriting(){
+  clearTimeout(blurJob);
+  if(!writing)return;
+  writing=false;
+  cancelAnimationFrame(layoutJob);layoutJob=0;
+  if($('paper').contains(document.activeElement))document.activeElement.blur();
+  delete main.dataset.writing;
+  main.style.removeProperty('--room');
+  document.documentElement.style.removeProperty('--pan');
+}
+$('paper').addEventListener('focusin',()=>{
+  clearTimeout(blurJob);
+  if(writing||view!=='compose'||(!navigator.maxTouchPoints&&!matchMedia('(pointer:coarse)').matches))return;
+  fullHeight=Math.max(innerHeight,main.clientHeight);
+  writing=true;
+  const before=$('paper').getBoundingClientRect().top;
+  $('compose').travel?.cancel();
+  $('stageArt').travel?.cancel();
+  fitLetter();
+  const delta=before-$('paper').getBoundingClientRect().top;
+  play($('dock'),[{transform:'translateY('+delta+'px)'},{transform:'none'}],230,{easing:'cubic-bezier(.2,.75,.25,1)'});
+});
+$('paper').addEventListener('focusout',()=>{
+  if(!writing)return;
+  blurJob=setTimeout(()=>{if(!$('paper').contains(document.activeElement))stopWriting()},150);
+});
+$('finishWriting').onclick=stopWriting;
+$('sender').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)stopWriting()};
+viewport?.addEventListener('resize',queueFit);
+viewport?.addEventListener('scroll',queueFit);
+window.addEventListener('resize',queueFit);
 $('message').oninput=()=>$('counter').textContent=$('message').value.length+' / 160';
 let signature='',requestId;
 $('send').onclick=async event=>{
   event.preventDefault();
   if(sending||!ready)return;
   const message=$('message').value.trim(),sender=$('sender').value.trim();
-  if(!sender||!message)return notify('请写下祝福和署名');
+  if(!sender||!message){
+    $(!message?'message':'sender').focus();
+    return notify('请写下祝福和署名');
+  }
   const payload={gift:selected,mail,sender,message};
   const key=JSON.stringify(payload);
   if(key!==signature){requestId=service.token();signature=key}

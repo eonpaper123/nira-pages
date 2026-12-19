@@ -17,6 +17,7 @@
 <header>
  <div id="brand"><!--WORDMARK--></div>
  <button id="back" aria-label="返回选礼物" hidden data-icon="back"></button>
+ <button type="button" id="finishWriting">完成</button>
  <nav>
   <button id="ranks" aria-label="排行榜" data-icon="cup"></button>
   <button id="inbox" data-icon="letter">来信<span id="count">0</span></button>
@@ -54,7 +55,7 @@
   <div id="paper">
    <div class="between"><label for="message" id="to"></label><small id="counter">0 / 160</small></div>
    <textarea id="message" rows="3" maxlength="160" placeholder="明年也一起散步吧！" required></textarea>
-   <label class="signed">署名<input id="sender" required maxlength="12" autocomplete="off" placeholder="朋友熟悉的名字"></label>
+   <label class="signed">署名<input id="sender" enterkeyhint="done" required maxlength="12" autocomplete="off" placeholder="朋友熟悉的名字"></label>
   </div>
   <div id="envelopes" role="group" aria-label="信封样式"></div>
   <button id="send" class="primary" data-icon="send">挂上礼物，封好信</button>

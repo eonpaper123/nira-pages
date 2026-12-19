@@ -170,3 +170,15 @@ test('owner card import is local, preserves legacy codes and separates demo imag
   await assert.rejects(readCard(file));
   await assert.rejects(readCard({type:'image/svg+xml',size:80}));
 });
+
+test('letter editor keeps clear of the iOS toolbar, including a non-resizing host',()=>{
+  const source=readFileSync(new URL('app.js',import.meta.url),'utf8');
+  const fit=runInNewContext(source.slice(source.indexOf('function writingRoom('),source.indexOf('const viewport='))+';writingRoom');
+  // 402 x 874 iPhone, 116pt of top chrome and a 58pt accessory bar.
+  assert.equal(fit(758,429),365);
+  assert.ok(fit(758,371)<=371-58);
+  assert.ok(fit(758,758)<371);
+  for(const [full,visible] of [[568,267],[653,328],[810,462]]){
+    assert.ok(fit(full,visible)<=visible-58);
+  }
+});
