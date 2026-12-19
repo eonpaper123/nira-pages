@@ -255,3 +255,6 @@ main[data-writing=small] #heading,[data-writing=small] header{display:none}
 [data-writing=small] #message{height:44px}
 [data-writing=small] #paper{padding:7px 12px}
 [data-writing=small] #dock{margin:auto 0}
+
+#memory{display:flex;align-items:center;gap:10px;border-radius:16px;background:var(--mist);padding:8px 14px;font-size:13px;color:var(--dim);margin:10px 0 14px}
+#memoryAction{font-size:13px;flex:none;color:var(--ink);margin-left:auto}

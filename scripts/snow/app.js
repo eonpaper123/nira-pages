@@ -54,7 +54,7 @@ function headings(){
   const compose=view==='compose',sent=view==='sent';
   $('title').textContent=sent?'礼物挂好啦！':compose?'写一封圣诞信':treeName||(visiting?'朋友的圣诞树':'我的圣诞树');
   $('caption').textContent=sent?'信已藏好，等 ta 来拆':compose?'12 月 25 日零点（北京时间）拆信':
-    visiting?(selected?'可以换一件礼物，也可以写信啦':'把礼物拖到加号处，也可以直接点选'):unlocked?'圣诞快乐，点挂件读朋友的信吧！':'12 月 25 日零点，拆开朋友的来信';
+    visiting?(selected?'可以换一件礼物，也可以写信啦':'把礼物拖到加号处，也可以直接点选'):unlocked&&gifts.length?'圣诞快乐，点挂件读朋友的信吧！':'12 月 25 日零点，拆开朋友的来信';
   $('rename').disabled=visiting;
   $('rename').lastElementChild.hidden=visiting;
   $('rename').setAttribute('aria-disabled',String(visiting));
@@ -67,8 +67,13 @@ function headings(){
     $('caption').textContent='已收到 '+gifts.length+' 件礼物，拖一件挂到树上吧';
   }
   $('to').textContent='给 '+(treeName||'你');
-  $('ownerHint').textContent=service.owned?'查看私密树主卡':'已有圣诞树？从相册或收信码找回';
-  $('invite').innerHTML=backedUp?icon('share')+'邀请朋友挂礼物':icon('save')+'保存树主卡，邀请朋友';
+  $('ownerHint').textContent=service.owned?(remembered?'本机已记住 · 管理树主卡':'查看私密树主卡'):'已有圣诞树？从相册或收信码找回';
+  if(!visiting&&retryOwner){
+    $('caption').textContent='暂时没能打开本机的树，请重试或用树主卡找回';
+    $('invite').textContent='重新打开我的树';$('rename').disabled=true;
+  }
+  $('colors').inert=retryOwner;
+  if(!retryOwner||visiting)$('invite').innerHTML=backedUp?icon('share')+'邀请朋友挂礼物':icon('save')+'保存树主卡，邀请朋友';
 }
 function go(next){
   const old=view,from=center($('stageArt'));
@@ -99,7 +104,7 @@ for(const key of swatches){
   const b=button('',()=>{
     if(theme===key)return;
     color(key);haptic();settle(b,0,0,.73);bounce(({pink:'groove',blue:'sneeze',classic:'peek',nira:'float'})[key]);pulseTree();
-    if(service.owned||saving)persist().catch(onSaveFailure);
+    if(service.owned||saving)persist().catch(onSaveFailure);else saveOwner();
   },'swatch');
   b.dataset.theme=key;b.style.setProperty('--fill',palettes[key][1]);
   b.setAttribute('aria-label',palettes[key][0]);b.innerHTML=icon('check',18);$('colors').append(b);
@@ -125,12 +130,15 @@ $('more').onclick=()=>{
   }
   panel('all','挑一件礼物');
 };
+function paper(key){
+  mail=key;$('paper').style.setProperty('--paper',letters[key][1]+'24');
+  for(const b of $('envelopes').children)b.setAttribute('aria-pressed',String(b.dataset.mail===key));
+}
 for(const [key,[label,fill]] of Object.entries(letters)){
   const b=button(label,()=>{
-    mail=key;haptic();settle(b);$('paper').style.setProperty('--paper',fill+'24');
-    for(const opt of $('envelopes').children)opt.setAttribute('aria-pressed',String(opt===b));
+    paper(key);saveDraft();haptic();settle(b);
   },'');
-  b.insertAdjacentHTML('afterbegin','<i style="background:'+fill+'"></i>');
+  b.dataset.mail=key;b.insertAdjacentHTML('afterbegin','<i style="background:'+fill+'"></i>');
   b.setAttribute('aria-pressed',String(key===mail));$('envelopes').append(b);
 }
 function hang(){
@@ -163,7 +171,7 @@ function hang(){
   if(preview&&ready)$('write').innerHTML=icon('pen')+(selected?'写一封信':'挂上铃铛，去写信');
 }
 function choose(key,from){
-  selected=key;headings();
+  selected=key;saveDraft();headings();
   for(const b of $('choices').children)b.setAttribute('aria-pressed',String(b.dataset.gift===selected));
   hang();
   const el=$('chosen');
@@ -193,12 +201,13 @@ function persist(){
   saving++;
   queue=queue.catch(()=>{}).then(()=>service.publish(value,name)).then(tree=>{
     if(version===revision)apply(tree);
+    if(version===revision||!remembered)return saveOwner();
   }).finally(()=>saving--);
   return queue;
 }
 function onSaveFailure(error){notify(error.message);refresh()}
 async function refresh(force=false){
-  if(sending||saving||view==='compose'||view==='sent'||(!visiting&&!service.owned))return;
+  if(loading||sending||saving||view==='compose'||view==='sent'||(!visiting&&!service.owned))return;
   const version=++revision;
   try{
     const tree=await service.read();
@@ -223,7 +232,7 @@ $('nameSave').onclick=e=>{
   const name=$('treeName').value.trim();
   if([...name].length>12)return notify('树名最多 12 个字');
   treeName=name;headings();$('panel').close();
-  if(service.owned||saving)persist().catch(onSaveFailure);
+  if(service.owned||saving)persist().catch(onSaveFailure);else saveOwner();
 };
 $('write').onclick=async()=>{
   if(!ready){$('write').disabled=true;refresh(true);return}
@@ -295,7 +304,9 @@ $('sender').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)stopWriting()};
 viewport?.addEventListener('resize',queueFit);
 viewport?.addEventListener('scroll',queueFit);
 window.addEventListener('resize',queueFit);
-$('message').oninput=()=>$('counter').textContent=$('message').value.length+' / 160';
+const updateCount=()=>$('counter').textContent=$('message').value.length+' / 160';
+$('message').oninput=()=>{updateCount();saveDraft()};
+$('sender').oninput=saveDraft;
 let signature='',requestId;
 $('send').onclick=async event=>{
   event.preventDefault();
@@ -313,10 +324,11 @@ $('send').onclick=async event=>{
   for(const el of $('compose').querySelectorAll('input,textarea,button'))el.disabled=true;
   try{
     const tree=await service.send({...payload,requestId});
+    await storeLocal(draftKey,null);
     $('notice').hidden=true;
     await deliverLetter(letters[mail][1]).catch(()=>{});
     go('sent');apply(tree);bounce('happy');pulseTree();shower(50,39,30);haptic('success');
-    $('message').value=$('sender').value='';signature='';requestId=undefined;
+    $('message').value=$('sender').value='';updateCount();signature='';requestId=undefined;
   }catch(error){notify(error.message)}
   finally{
     sending=false;$('back').disabled=false;
@@ -371,6 +383,7 @@ $('ranks').onclick=async()=>{
 };
 let backedUp=false,issuing=false;
 function receipt(first=false){
+  memoryStatus();
   $('ticket').hidden=!service.owned;$('restore').hidden=service.owned;
   $('receiptTitle').textContent=first?'先保存你的树主卡':service.owned?'我的私密树主卡':'找回我的树';
   $('saved').hidden=!first;
@@ -403,11 +416,11 @@ $('restoreButton').onclick=async e=>{
   e.preventDefault();
   const b=$('restoreButton');
   if(!$('code').value.trim())return notify('请先选取树主卡或输入收信码');
-  b.disabled=$('loadCard').disabled=true;
+  b.disabled=$('loadCard').disabled=$('memoryAction').disabled=true;
   try{
     const tree=await service.restore($('code').value);
-    backedUp=true;apply(tree);$('receiptDialog').close();bounce('wink');
-  }catch(error){notify(error.message)}finally{b.disabled=$('loadCard').disabled=false}
+    retryOwner=false;backedUp=true;apply(tree);await saveOwner();$('receiptDialog').close();bounce('wink');
+  }catch(error){notify(error.message)}finally{b.disabled=$('loadCard').disabled=$('memoryAction').disabled=false}
 };
 $('copyCode').onclick=async()=>{
   try{await navigator.clipboard.writeText(service.code());notify('收信码已复制')}
@@ -457,6 +470,8 @@ const shareTree=installTreeInvitation({
 });
 // Keep the private card out of the poster, its host bridge and share text.
 async function invite(){
+  if(loading)return;
+  if(retryOwner)return enter();
   if(backedUp)return shareTree();
   if(issuing||visiting)return;
   issuing=$('invite').disabled=$('ownerHint').disabled=true;
@@ -467,7 +482,7 @@ async function invite(){
   finally{issuing=$('invite').disabled=$('ownerHint').disabled=false}
 }
 $('saved').onclick=()=>{
-  backedUp=true;headings();clearCard();$('receiptDialog').close();shareTree();
+  backedUp=true;saveOwner();headings();clearCard();$('receiptDialog').close();shareTree();
 };
 $('invite').onclick=invite;
 function home(){
@@ -483,7 +498,7 @@ $('book').onclick=()=>{
 };
 let demo;
 function switchPreview(){
-  if(sending || saving || issuing)return;
+  if(loading || sending || saving || issuing)return;
   ++revision;
   document.querySelectorAll('dialog[open]').forEach(d=>d.close());
   visiting=!visiting;selected=null;drawChoices();
@@ -492,21 +507,19 @@ function switchPreview(){
   ready=true;
   go(visiting?'visit':'owner');
   apply(service.snapshot());
-  if(visiting)$('write').disabled=false;
+  enter();
 }
 if(service.preview){
   demo=button(visiting?'预览 · 树主视角':'预览 · 访客视角',switchPreview,'demo');
   document.querySelector('header').insertBefore(demo,document.querySelector('nav'));
   $('copy').onclick=()=>demo.click();
-  $('restore').querySelector('input').placeholder='预览时输入任意字符';
+  $('code').placeholder='演示码 DEMO26';
   $('betaBook').onclick=()=>$('betaInvite').close();
   $('download').download='Nira-本地预览.png';
   new MutationObserver(()=>{$('copy').textContent='体验访客视角'}).observe($('copy'),{attributes:true,attributeFilter:['hidden']});
 }
 color(theme);drawChoices();go(visiting?'visit':'owner');hang();
-if(visiting){
-  $('write').disabled=true;$('caption').textContent='正在寻找朋友的树…';refresh(true);
-}
+start();
 if(/MicroMessenger/i.test(navigator.userAgent))document.documentElement.classList.add('compact');
 document.documentElement.classList.add('running');
 attachMotion();

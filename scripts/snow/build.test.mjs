@@ -182,3 +182,59 @@ test('letter editor keeps clear of the iOS toolbar, including a non-resizing hos
     assert.ok(fit(full,visible)<=visible-58);
   }
 });
+
+// Exercise the page's recovery decisions without contacting the mailbox.
+function recovery({guest=false,restore,owner,design}={}){
+  const fields={},reads=[],writes=[],trees=[];
+  const sandbox={
+    URLSearchParams,location:{search:guest?'?tree=friend':''},main:{},visiting:guest,
+    $:id=>fields[id]??={},service:{restore,code:()=>''},
+    drawChoices(){},updateCount(){},paper(){},headings(){},hang(){},refresh(){},
+    names:{},letters:{snow:[]},order:[],apply:tree=>trees.push(tree),
+    vault:{
+      enabled:true,
+      async load(id){reads.push(id);return {owner,design}[id]},
+      async save(id,value){writes.push([id,value])}
+    }
+  };
+  const actions=runInNewContext(readFileSync(new URL('remember.js',import.meta.url),'utf8')+
+    '\nmemory=vault;({enter,saveOwner,retry:()=>retryOwner})',sandbox);
+  return {reads,writes,trees,...actions};
+}
+test('remembered code restores the current server tree, never a cached inbox',async()=>{
+  const tree={theme:'blue',treeName:'updated',gifts:[]};
+  const state=recovery({owner:{code:'DEMO26',theme:'pink'},restore:async code=>{
+    assert.equal(code,'DEMO26');return tree;
+  }});
+  await state.enter();
+  assert.deepEqual(state.trees,[tree]);
+  assert.deepEqual(state.writes,[]);
+});
+test('a guest only opens the matching draft, never the private tree',async()=>{
+  const state=recovery({guest:true});
+  await state.enter();
+  assert.deepEqual(state.reads,['draft/friend']);
+  assert.deepEqual(state.trees,[]);
+});
+test('a failed recovery keeps the original record for retry',async()=>{
+  let offline=true;
+  const state=recovery({owner:{code:'DEMO26'},restore:async()=>{
+    if(offline)throw Error('offline');
+    return {theme:'pink'};
+  }});
+  await state.enter();
+  assert.ok(state.retry());
+  await state.saveOwner();
+  assert.deepEqual(state.writes,[]);
+  offline=false;
+  await state.enter();
+  assert.equal(state.retry(),false);
+  assert.equal(state.trees.length,1);
+});
+test('unpublished local designs do not create a mailbox',async()=>{
+  const state=recovery({design:{theme:'blue',treeName:'draft'}});
+  await state.enter();
+  assert.deepEqual(state.reads,['owner','design']);
+  assert.equal(state.trees[0].treeName,'draft');
+  assert.deepEqual(state.writes,[]);
+});

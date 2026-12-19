@@ -23,11 +23,12 @@ const inventory=fragment('const collections =','/* NIRA_INLINE_ART */');
 const qr=fragment('/*! QRCode for JavaScript',';(()=>{"use strict";const e={classic:{night:')+';';
 export function buildTree(directory,preview=false){
   const scene=snow('scene.js').replace('/* STUDIO_IDLE */',snow('idle.json').trim());
-  const firstFrame=runInNewContext(scene+'\nscene()');
+  // The small static SVG uses every third point. The live canvas keeps the full outline.
+  const firstFrame=runInNewContext(scene+'\nscene(6)');
   const app=[inventory,qr,preview?snow('preview.js'):read('scripts/christmas/tree-service.js'),
     read('scripts/christmas/invitation.js'),
     '(()=>{"use strict";',scene,
-    snow('ornaments.js'),snow('gestures.js'),snow('studio.js'),snow('motion.js'),snow('card.js'),snow('app.js'),'})();'].join('\n');
+    snow('ornaments.js'),snow('gestures.js'),snow('studio.js'),snow('motion.js'),snow('card.js'),snow('memory.js'),snow('remember.js'),snow('app.js'),'})();'].join('\n');
   assert.doesNotMatch(app,/<\/script/i);
   const hash=createHash('sha256').update(app).digest('base64');
   const policy="default-src 'none'; script-src 'sha256-"+hash+"'; style-src 'unsafe-inline'; img-src data:; connect-src "+

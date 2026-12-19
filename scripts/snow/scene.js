@@ -34,11 +34,11 @@ function ornament(key,hung=false){
   return `<svg viewBox="-38 -38 76 76" aria-hidden="true">${charm(key,hung)}</svg>`;
 }
 const idle=/* STUDIO_IDLE */;
-function scene(){
+function scene(step=2){
   const point=i=>idle[i]+' '+idle[i+1];
   let path='M'+point(0);
-  for(let i=0;i<480;i+=2){
-    const j=(i+2)%480;
+  for(let i=0;i<480;i+=step){
+    const j=(i+step)%480;
     path+='Q'+point(i)+' '+((idle[i]+idle[j])/2).toFixed(1)+' '+((idle[i+1]+idle[j+1])/2).toFixed(1);
   }
   const eyes=[480,484].map(i=>at(idle[i]+idle[i+2]/2,idle[i+1]+idle[i+3]/2+(i===480?4:-5),

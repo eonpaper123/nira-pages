@@ -29,8 +29,8 @@ function printCard(value){
     c.fillStyle='#142824';c.font='bold 46px monospace';c.fillText(value,54,303,790);
   }
   text('树主卡',54,435,43,750);
-  text('打开下方网址，选「找回」后导入这张卡',54,499,29,500);
-  text('nira.social/christmas-2027',54,550,31,650);
+  text(service.preview?'演示卡，请在预览首页导入':'打开下方网址，选「找回」后导入这张卡',54,499,29,500);
+  text(service.preview?'仅限预览页使用':'nira.social/christmas-2027',54,550,31,650);
   // Four fixed bytes at the end guard against cropped or unrelated images.
   const data=(service.preview?'NIRATEST':'NIRACARD')+code.padEnd(20,' SNOW & STARS ')+'TREE';
   c.fillStyle='#142824';
