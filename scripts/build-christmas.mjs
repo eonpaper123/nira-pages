@@ -8,6 +8,11 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const read = path => readFileSync(resolve(root, path), "utf8").replace(/\r\n/g, "\n");
 const source = name => read("docs/christmas-2026/" + name);
 const sha = (s, fmt="hex") => createHash("sha256").update(s).digest(fmt);
+import {buildTree} from "./build-snow.mjs";
+if (process.argv[3] !== "reserve") {
+  buildTree(resolve(process.argv[2] || "dist"));
+  process.exit(0);
+}
 const art = {};
 for (let i=1; i<=7; i++) {
   const pack = source("gifts-" + i + ".js");

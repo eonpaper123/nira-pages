@@ -60,6 +60,18 @@ curl -fsS https://nira.social/published/version.txt
 
 ## 圣诞活动
 
-- `docs/christmas-2026/index.html` 对应 [圣诞树首页](https://nira.social/christmas-2027)，`docs/christmas-reserve/index.html` 对应 [预约入口](https://nira.social/p/christmas-reserve)。两页共用 `winter.css`、`winter.js` 及 `scripts/christmas/`。请先构建，再预览 `dist/site` 中的页面。
+- [圣诞树首页](https://nira.social/christmas-2027) 的新版源码在 [scripts/snow/](scripts/snow/)，由 `scripts/build-snow.mjs` 构建到 `dist/site/christmas-2026/index.html`（执行下方完整构建）。原 `docs/christmas-2026/winter.js` 继续提供挂件编号和二维码编码器，保留其许可。树主身份和微信海报复用 `scripts/christmas/`。
+- 角色使用 Nira Fusion 20261218 的四瓣动作层（含原许可），在 Studio 的落地之后接管。按住角色拖动可以改变形状，松手回弹。点按轮换十种动作，拖树探头，点星星眨眼，成功送信转一圈。系统开启减弱动态效果时显示静态构图。
+- [预约入口](https://nira.social/p/christmas-reserve) 继续使用原版 `docs/christmas-reserve/` 和 `winter.css`、`winter.js`、原有美术资源。
+- 执行完整构建、检查，再生成独立预览。直接打开 `dist/christmas/preview.html` 可在树主、访客两种视角间切换。预览使用示例数据，不联网。正式页面会访问真实服务，不要用真实邀请测试送信。
+
+```sh
+node scripts/build-pages.mjs
+node scripts/deploy-pages.mjs --check
+node --test scripts/christmas/tree-service.test.mjs scripts/snow/build.test.mjs
+node scripts/build-snow.mjs --preview
+```
+
+- 首次邀请先确认私密树主卡，再显示公开海报。树主卡相当于收信码，不能发给朋友。原图可在首页本机识别，确认找回时仅将身份验证所需数据交给原接口。演示卡和正式卡分开。活动页未接入自动登录。
 - 新邀请海报和链接只带公开树编号。朋友打开就可选择挂件和写信。6 位字母数字收信码只给树主本人，原 20 位码继续有效。验收时不要向用户发送测试信件，不要把收信码写入链接、二维码、日志或截图。
 - GitHub Pages 仅保留已发出的旧地址跳转。所有新邀请和宣传物料都使用官网地址。

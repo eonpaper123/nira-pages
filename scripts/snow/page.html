@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101416" media="(prefers-color-scheme: dark)">
+<!--CSP-->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="referrer" content="no-referrer">
+<title>Nira · 圣诞树来信</title>
+<link rel="icon" href="data:,">
+<style>/* STYLE */</style>
+</head>
+<body>
+<main>
+<header>
+ <div id="brand"><!--WORDMARK--></div>
+ <button id="back" aria-label="返回选礼物" hidden data-icon="back"></button>
+ <nav>
+  <button id="ranks" aria-label="排行榜" data-icon="cup"></button>
+  <button id="inbox" data-icon="letter">来信<span id="count">0</span></button>
+  <button id="home" data-icon="tree" hidden>我的树</button>
+ </nav>
+</header>
+<section id="heading">
+ <h1><button id="rename" disabled><span id="title">圣诞树来信</span><i data-icon="edit"></i></button></h1>
+ <p id="caption" aria-live="polite"></p>
+</section>
+<section id="stage">
+ <div id="stageArt">
+  <div id="graphic"><!--TREE--><canvas id="studio" width="560" height="600" aria-hidden="true"></canvas></div>
+  <button id="pet" aria-label="和 Nira 打招呼"></button>
+  <button id="star" aria-label="点亮树顶的星星"></button>
+  <div id="placed"></div>
+ </div>
+</section>
+<section id="staticNotice" role="status">
+ <strong>当前是静态预览</strong>
+ <p>这个窗口没有启动互动页面。<br>请用浏览器打开网页链接，或查看配套视频。</p>
+</section>
+<div id="dock">
+ <section id="owner">
+  <div id="colors" role="group" aria-label="圣诞树颜色"></div>
+  <button id="invite" class="primary" data-icon="share">邀请朋友挂礼物</button>
+  <button id="ownerHint" class="foot">已有圣诞树？从相册或收信码找回</button>
+ </section>
+ <section id="visit" hidden>
+  <div class="between"><strong>拖一件礼物上树</strong><button id="more">全部礼物<i data-icon="next"></i></button></div>
+  <div id="choices"></div>
+  <button class="primary" id="write" data-icon="pen">写一封信</button>
+ </section>
+ <section id="compose" hidden>
+  <div id="paper">
+   <div class="between"><label for="message" id="to"></label><small id="counter">0 / 160</small></div>
+   <textarea id="message" rows="3" maxlength="160" placeholder="明年也一起散步吧！" required></textarea>
+   <label class="signed">署名<input id="sender" required maxlength="12" autocomplete="off" placeholder="朋友熟悉的名字"></label>
+  </div>
+  <div id="envelopes" role="group" aria-label="信封样式"></div>
+  <button id="send" class="primary" data-icon="send">挂上礼物，封好信</button>
+  <p class="note">仅树主可见，请勿填写联系方式</p>
+ </section>
+ <section id="sent" hidden>
+  <button id="returnHome" class="primary" data-icon="tree">我也种一棵树</button>
+  <button id="book" class="foot">预约体验 Nira ↗</button>
+ </section>
+</div>
+</main>
+<dialog id="panel" aria-labelledby="panelTitle">
+ <div class="between"><h2 id="panelTitle"></h2><button class="x" aria-label="关闭" data-icon="x"></button></div>
+ <section id="all" hidden></section>
+ <section id="nameForm" hidden>
+   <input type="text" id="treeName" maxlength="24" aria-label="树名" placeholder="比如，猫猫的平安夜">
+   <p class="note">最多 12 个字，会显示在邀请海报和树上</p>
+   <button class="primary" id="nameSave">保存树名</button>
+ </section>
+ <section id="mail" hidden></section>
+ <section id="ranking" hidden></section>
+</dialog>
+<dialog id="receiptDialog" aria-labelledby="receiptTitle">
+ <div class="between"><h2 id="receiptTitle"></h2><button class="x" aria-label="关闭" data-icon="x"></button></div>
+ <section id="restore" hidden>
+   <input type="file" id="pickCard" accept="image/png,image/jpeg,image/webp" hidden>
+   <button id="loadCard" class="secondary" data-icon="photo">从相册选取树主卡</button>
+   <p class="note" id="loadHint" role="status">在本机识别，照片不会上传</p>
+   <input id="code" required maxlength="32" aria-label="收信码" autocapitalize="characters" autocomplete="off" placeholder="或直接输入收信码">
+   <p class="note">支持 6 位收信码和原来的 20 位码</p>
+   <button class="primary" id="restoreButton">找回我的树</button>
+ </section>
+ <section id="ticket" hidden>
+   <p id="privateHint">拿到卡片就能看信，请勿转发。</p>
+   <img id="ownerCard" alt="私密树主卡，长按保存，切勿转发" hidden>
+   <div id="manual"><code id="private"></code></div>
+   <p class="note" id="cardTip">长按保存原图。下次从相册选卡，就能找回这棵树。</p>
+   <div class="actions"><a class="secondary" id="saveCard" download="Nira-树主卡-请勿转发.png" data-icon="save">保存卡片</a>
+   <button id="copyCode" class="secondary">复制收信码</button></div>
+   <button class="primary" id="saved" hidden>已保存，继续邀请朋友</button>
+ </section>
+</dialog>
+<dialog id="sheet" aria-labelledby="sheetTitle">
+ <div class="between"><h2 id="sheetTitle" tabindex="-1"></h2><button class="x" aria-label="关闭" data-icon="x"></button></div>
+  <div id="shareContent">
+    <p id="loading" role="status">正在准备邀请海报…</p>
+    <button id="retryPoster" type="button" class="secondary" hidden>重新生成海报</button>
+    <img id="poster" alt="带二维码的圣诞树邀请海报" aria-describedby="posterHint" hidden>
+    <p id="posterHint" class="note" hidden>长按图片，发给朋友</p>
+    <div class="actions">
+      <button class="secondary" type="button" id="copy" hidden>复制邀请链接</button>
+      <a class="secondary" id="download" download="圣诞树邀请海报.png" hidden>保存海报</a>
+    </div>
+    <textarea id="copyText" readonly aria-label="邀请内容" hidden></textarea>
+    <div id="ownerHelp" class="note" hidden>
+      <p>这张邀请海报可以分享，不含收信码。</p>
+      <button type="button" id="viewPrivateCode" aria-haspopup="dialog">查看私密树主卡</button>
+    </div>
+  </div>
+
+</dialog>
+<dialog id="betaInvite" aria-labelledby="betaTitle" aria-describedby="betaIntro">
+  <h2 id="betaTitle" tabindex="-1">想参加 Nira 内测吗？</h2>
+  <p id="betaIntro">Nira 是你的个人社交助理。<br>每周三，为你匹配一位合拍的新朋友。</p>
+  <button class="primary" type="button" id="betaBook">预约席位</button>
+  <button type="button" id="betaDecline">稍后再说</button>
+</dialog>
+
+<a hidden id="openBooking" href="https://nira.social/shenzhen-colorrun#reserve" rel="noreferrer">预约 Nira</a>
+<div id="notice" role="status" hidden></div>
+<script>/* APP */</script>
+</body>
+</html>
