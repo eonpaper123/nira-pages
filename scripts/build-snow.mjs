@@ -10,7 +10,10 @@ const read=p=>readFileSync(resolve(root,p),'utf8').replace(/\r\n/g,'\n');
 // Drop standalone implementation notes from the inline bundle, keeping license blocks.
 const snow=p=>{
   const source=read('scripts/snow/'+p);
-  return p.endsWith('.js')?source.replace(/^[ \t]*\/\/[^\n]*\n/gm,''):source;
+  if(!p.endsWith('.js'))return source;
+  const js=source.replace(/^[ \t]*\/\/[^\n]*\n/gm,'');
+  // Keep indentation in files that can contain multiline string literals.
+  return /\x60|\\\n/.test(js)?js:js.replace(/^[ \t]+/gm,'');
 };
 const legacy=read('docs/christmas-2026/winter.js');
 // Retain the existing invitation QR encoder, its license, and server-side gift IDs.

@@ -428,15 +428,17 @@ $('copyCode').onclick=async()=>{
 };
 $('copy').onclick=async()=>{
   try{await navigator.clipboard.writeText($('copyText').value);$('copy').textContent='已复制'}
-  catch{$('copyText').hidden=false;$('copyText').select()}
+  catch{$('copyText').hidden=false;$('copyText').select();$('copy').textContent='请长按下方链接复制'}
 };
 async function poster(url){
+  const title=treeName;
   const canvas=document.createElement('canvas');
-  canvas.width=960;canvas.height=1380;
+  // Keep the exact PNG dimensions required by the WeChat host overlay.
+  canvas.width=1080;canvas.height=1560;
   const ctx=canvas.getContext('2d');
-  const sky=ctx.createLinearGradient(0,0,0,1200);
+  const sky=ctx.createLinearGradient(0,0,0,1320);
   sky.addColorStop(0,'white');sky.addColorStop(.58,palettes[theme][6]);sky.addColorStop(1,'white');
-  ctx.fillStyle=sky;ctx.fillRect(0,0,960,1380);
+  ctx.fillStyle=sky;ctx.fillRect(0,0,1080,1560);
   async function draw(svg,x,y,w,h){
     const img=new Image();
     img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));
@@ -450,23 +452,39 @@ async function poster(url){
     const [x,y]=(gifts.length>6?slots:openSlots)[i];
     art.querySelector('#decor').insertAdjacentHTML('beforeend',at(x,y,charm(g.gift,true),gifts.length>6 ? .47 : .66));
   });
-  await draw(art,93,190,774,860);
-  await draw(document.querySelector('#brand svg'),65,65,168,63);
-  ctx.fillStyle='#161617';ctx.font='bold 55px system-ui';ctx.textAlign='center';
-  ctx.fillText(treeName||'我的圣诞树',480,210,860);
-  ctx.textAlign='left';ctx.font='bold 48px system-ui';
-  ctx.fillText('给你留了一根树枝',64,1130);
-  ctx.font='35px system-ui';ctx.fillText('挂一件礼物，悄悄写封信吧。',64,1208);
-  if(service.preview){ctx.fillText('本地预览 · 不会发送',64,1300)}
+  await Promise.all([draw(art,108,215,864,960),draw(document.querySelector('#brand svg'),72,72,192,72)]);
+  ctx.fillStyle='#161617';ctx.font='bold 62px system-ui';ctx.textAlign='center';
+  ctx.fillText(title||'我的圣诞树',540,236,950);
+  ctx.textAlign='left';ctx.font='bold 54px system-ui';
+  ctx.fillText('给你留了一根树枝',72,1270);
+  ctx.font='39px system-ui';ctx.fillText('挂一件礼物，悄悄写封信吧。',72,1358);
+  if(service.preview){ctx.fillText('本地预览 · 不会发送',72,1450)}
   else{
-    const matrix=qrMatrix(url),size=Math.floor(294/(matrix.length+8));
-    matrix.forEach((row,y)=>row.forEach((v,x)=>{if(v)ctx.fillRect(628+(x+4)*size,1010+(y+4)*size,size,size)}));
+    // Integer modules, with a white four-module quiet zone.
+    const matrix=qrMatrix(url),size=Math.floor(344/(matrix.length+8));
+    const span=(matrix.length+8)*size,left=862-Math.floor(span/2),top=1280-Math.floor(span/2);
+    ctx.fillStyle='white';ctx.fillRect(left,top,span,span);
+    ctx.fillStyle='#161617';
+    matrix.forEach((row,y)=>row.forEach((v,x)=>{if(v)ctx.fillRect(left+(x+4)*size,top+(y+4)*size,size,size)}));
+    ctx.font='30px system-ui';ctx.textAlign='center';ctx.fillText('扫码挂礼物',862,1482);
   }
   return canvas.toDataURL('image/png');
 }
+// Only the current, public poster is reused. Any visible change invalidates it.
+let prepared;
+function publicPoster(url){
+  const key=JSON.stringify([url,theme,treeName,gifts.slice(-slots.length).map(g=>g.gift)]);
+  if(prepared?.key===key)return prepared.image;
+  const image=poster(url).catch(error=>{
+    if(prepared?.image===image)prepared=null;
+    throw error;
+  });
+  prepared={key,image};
+  return image;
+}
 const shareTree=installTreeInvitation({
-  service,publish:()=>service.owned&&!saving?Promise.resolve():persist(),openSheet:(_,title)=>{$('sheetTitle').textContent=title;$('sheet').showModal()},
-  showReceipt:receipt,treeName:()=>treeName,render:poster
+  service,publish:()=>saving?queue:service.owned?Promise.resolve():persist(),openSheet:(_,title)=>{$('sheetTitle').textContent=title;$('sheet').showModal()},
+  showReceipt:receipt,treeName:()=>treeName,render:publicPoster
 });
 // Keep the private card out of the poster, its host bridge and share text.
 async function invite(){
@@ -476,10 +494,29 @@ async function invite(){
   if(issuing||visiting)return;
   issuing=$('invite').disabled=$('ownerHint').disabled=true;
   try{
-    if(!service.owned)await persist();
-    if(service.owned&&!visiting){headings();receipt(true)}
+    if(!service.owned){
+      $('invite').textContent='正在创建你的树…';
+      const task=persist();
+      requestAnimationFrame(()=>{
+        if(issuing&&!blankCard)try{blankCard=cardBase()}catch{}
+      });
+      await task;
+    }
+    if(service.owned&&!visiting){
+      receipt(true);
+      setTimeout(()=>{
+        if(!service.owned||!$('receiptDialog').open||saving)return;
+        const job=publicPoster(service.invitation());
+        job.then(png=>{
+          if(prepared?.image!==job)return;
+          const img=prepared.decoded=new Image();
+          img.src=png;
+          return img.decode?.();
+        }).catch(()=>{});
+      },160);
+    }
   }catch(error){notify(error.message)}
-  finally{issuing=$('invite').disabled=$('ownerHint').disabled=false}
+  finally{issuing=$('invite').disabled=$('ownerHint').disabled=false;headings()}
 }
 $('saved').onclick=()=>{
   backedUp=true;saveOwner();headings();clearCard();$('receiptDialog').close();shareTree();
@@ -515,7 +552,6 @@ if(service.preview){
   $('copy').onclick=()=>demo.click();
   $('code').placeholder='演示码 DEMO26';
   $('betaBook').onclick=()=>$('betaInvite').close();
-  $('download').download='Nira-本地预览.png';
   new MutationObserver(()=>{$('copy').textContent='体验访客视角'}).observe($('copy'),{attributes:true,attributeFilter:['hidden']});
 }
 color(theme);drawChoices();go(visiting?'visit':'owner');hang();

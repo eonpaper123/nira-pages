@@ -1,7 +1,7 @@
 // This private image stays in the receipt dialog. The 16 x 16 print
 // repeats the visible text for local import. It grants no extra authority.
-function printCard(value){
-  const code=value.replaceAll('-','');
+let blankCard;
+function cardBase(){
   const canvas=document.createElement('canvas');
   canvas.width=900;canvas.height=600;
   const c=canvas.getContext('2d');
@@ -21,6 +21,15 @@ function printCard(value){
     c.beginPath();c.arc(x-11,161,14,0,2*Math.PI);c.fillStyle='#131816';c.fill();
   }
   c.restore();
+  text('树主卡',54,435,43,750);
+  text(service.preview?'演示卡，请在预览首页导入':'打开下方网址，选「找回」后导入这张卡',54,499,29,500);
+  text(service.preview?'仅限预览页使用':'nira.social/christmas-2027',54,550,31,650);
+  return {canvas,c,text};
+}
+function printCard(value){
+  const code=value.replaceAll('-','');
+  const {canvas,c,text}=blankCard||cardBase();
+  blankCard=null;
   if(code.length===6){
     c.textAlign='center';
     for(let i=0;i<6;i++)text(code[i],91+i*93,303,99,750);
@@ -28,9 +37,6 @@ function printCard(value){
   }else{
     c.fillStyle='#142824';c.font='bold 46px monospace';c.fillText(value,54,303,790);
   }
-  text('树主卡',54,435,43,750);
-  text(service.preview?'演示卡，请在预览首页导入':'打开下方网址，选「找回」后导入这张卡',54,499,29,500);
-  text(service.preview?'仅限预览页使用':'nira.social/christmas-2027',54,550,31,650);
   // Four fixed bytes at the end guard against cropped or unrelated images.
   const data=(service.preview?'NIRATEST':'NIRACARD')+code.padEnd(20,' SNOW & STARS ')+'TREE';
   c.fillStyle='#142824';
@@ -44,11 +50,12 @@ function showCard(value){
   try{
     const png=printCard(value);
     if(!png.startsWith('data:image/png'))throw Error();
-    $('ownerCard').src=$('saveCard').href=png;
-    $('ownerCard').hidden=$('saveCard').hidden=false;
-    $('cardTip').textContent=service.preview?'这是演示卡，可在本地预览里试用相册找回。':'长按保存原图。下次从相册选卡就能找回。';
+    $('ownerCard').src=png;
+    $('ownerCard').hidden=false;
+    $('cardTip').textContent=service.preview?'这是演示卡，可在本地预览里试用相册找回。':navigator.maxTouchPoints>0?
+      '长按卡片保存到相册，下次选取原图找回':'右键保存卡片，下次选取原图找回';
   }catch{
-    $('ownerCard').hidden=$('saveCard').hidden=true;
+    $('ownerCard').hidden=true;
     $('manual').hidden=false;
     $('cardTip').textContent='请复制或抄下收信码，下次在活动首页输入。';
   }
@@ -56,7 +63,6 @@ function showCard(value){
 function clearCard(){
   $('pickCard').value=$('private').textContent='';
   $('ownerCard').removeAttribute('src');
-  $('saveCard').removeAttribute('href');
 }
 async function readCard(file){
   if(file.size>8*1024*1024||!/^image\/(png|jpeg|webp)$/.test(file.type))throw Error();
