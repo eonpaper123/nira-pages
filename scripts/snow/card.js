@@ -46,7 +46,8 @@ function showCard(value){
     if(!png.startsWith('data:image/png'))throw Error();
     $('ownerCard').src=$('saveCard').href=png;
     $('ownerCard').hidden=$('saveCard').hidden=false;
-    $('cardTip').textContent=service.preview?'这是演示卡，可在本地预览里试用相册找回。':'长按保存原图。下次从相册选卡就能找回。';
+    $('cardTip').textContent=service.preview?'这是演示卡，可在本地预览里试用相册找回。':navigator.maxTouchPoints>0?
+      '长按上方树主卡，选择「保存图片」。下次从相册选卡就能找回。':'请下载树主卡原图，下次选取这张卡就能找回。';
   }catch{
     $('ownerCard').hidden=$('saveCard').hidden=true;
     $('manual').hidden=false;

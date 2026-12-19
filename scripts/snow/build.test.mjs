@@ -182,3 +182,22 @@ test('letter editor keeps clear of the iOS toolbar, including a non-resizing hos
     assert.ok(fit(full,visible)<=visible-58);
   }
 });
+
+test('WeChat public poster fits the host and encodes only the invitation',async()=>{
+  const src=readFileSync(new URL('app.js',import.meta.url),'utf8');
+  const calls=[],url='https://nira.social/christmas-2027?tree=SampleTree123456';
+  const ctx={
+    createLinearGradient:()=>({addColorStop(){}}),fillRect(){},fillText(){},drawImage(){}
+  };
+  const canvas={getContext:()=>ctx,toDataURL:()=> 'data:image/png;base64,ok'};
+  const poster=runInNewContext(src.slice(src.indexOf('async function poster('),src.indexOf('const shareTree='))+';poster',{
+    document:{createElement:()=>canvas,querySelector:()=>({})},
+    $:()=>({cloneNode:()=>({setAttribute(){},querySelector:()=>({removeAttribute(){}})})}),
+    XMLSerializer:class {serializeToString(){return ''}},Image:class {async decode(){}},
+    theme:'nira',palettes:{nira:[]},treeName:'',gifts:[],slots:[],service:{preview:false},
+    qrMatrix:value=>{calls.push(value);return [[1]]}
+  });
+  await poster(url);
+  assert.deepEqual([canvas.width,canvas.height],[1080,1560]);
+  assert.deepEqual(calls,[url]);
+});
